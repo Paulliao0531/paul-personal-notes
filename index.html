@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#faf6eb">
+<title>隨手備忘錄</title>
+<style>
+:root{font:16px/1.5 system-ui,"Microsoft JhengHei",sans-serif;color:#29241a;background:#faf6eb;--line:#e8dec7;--gold:#ffda71}
+*{box-sizing:border-box}body{margin:0}button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;background:#fffdf5;border:1px solid var(--line);border-radius:10px;padding:8px 12px}button:hover{background:#fff0c1}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #896005;outline-offset:2px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 0;border-bottom:1px solid var(--line)}h1{font-size:1.45rem;margin:0}h2{font-size:1rem;margin:20px 0 10px}main{max-width:1100px;padding:0 24px;margin:auto}.primary{background:var(--gold);border-color:#e6b84a;font-weight:700}.layout{display:grid;grid-template-columns:minmax(235px,310px) minmax(0,1fr);gap:22px;padding:24px 0}.search{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fffdf7}.note{display:block;width:100%;text-align:left;margin:0 0 8px;overflow:hidden}.note strong,.note span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.note span,small,.muted{color:#655a46}.note[aria-current=true]{background:#ffe7a5;border-color:#d7a331}.paper{min-height:500px;background:#fffef9;border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 8px 22px #53431a0d}.tools,.backup{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tools{margin-bottom:16px}.tools small{margin-inline-start:auto}.title,.body{width:100%;border:0;background:transparent;padding:8px 0}.title{font-size:1.7rem;font-weight:700;border-bottom:1px solid var(--line)}.body{min-height:340px;resize:vertical}.backup{border-top:1px solid var(--line);padding:14px 0 24px}.empty{padding:22px 0}.back{display:none}[hidden]{display:none!important}
+@media(max-width:650px){main{padding:0 14px}header{padding:14px 0}.layout{display:block;padding:14px 0}.paper{padding:14px;min-height:65vh}.layout:not([data-editing]) .paper{display:none}.layout[data-editing] aside{display:none}.back{display:inline-block}.tools small{margin:0}.body{min-height:45vh}}
+</style>
+</head>
+<body><main>
+<header><h1>隨手備忘錄</h1><button class="primary" id="add" type="button">＋ 新增備忘錄</button></header>
+<div class="layout" id="layout">
+<aside aria-label="備忘錄清單"><input id="search" class="search" type="search" placeholder="搜尋備忘錄" aria-label="搜尋備忘錄"><div id="list"></div></aside>
+<section class="paper" aria-label="編輯備忘錄">
+<div id="editor" hidden>
+<div class="tools"><button class="back" id="back" type="button">‹ 清單</button><button id="pin" type="button">置頂</button><button id="remove" type="button">刪除</button><small id="updated"></small></div>
+<input id="title" class="title" aria-label="標題" placeholder="標題">
+<textarea id="body" class="body" aria-label="備忘錄內容" placeholder="寫下你的備忘錄…"></textarea></div>
+<p class="muted" id="empty">選取一則備忘錄，或新增一則。</p>
+</section></div>
+<div class="backup"><button id="export" type="button">匯出備份</button><button id="import" type="button">匯入備份</button><input id="file" type="file" accept=".json,application/json" hidden><small>資料儲存在此瀏覽器。換裝置可用備份移轉。</small></div>
+<p id="status" role="status"></p>
+</main>
+<script>
+"use strict";
+const key = "paul-personal-notes-v1";
+const element = id => document.getElementById(id);
+const date = new Intl.DateTimeFormat("zh-TW", {dateStyle:"medium", timeStyle:"short"});
+const status = element("status");
+let selected = null;
+let notes = [];
+
+function parse(text) {
+  const entries = JSON.parse(text);
+  if (!Array.isArray(entries)) throw new Error("格式不符");
+  const ids = new Set();
+  return entries.map(({id,title,body,pinned,updated}) => {
+    if (typeof id !== "string" || !id || ids.has(id) || typeof title !== "string" ||
+        typeof body !== "string" || typeof pinned !== "boolean" ||
+        !Number.isFinite(updated) || Math.abs(updated) > 8640000000000000) throw new Error("格式不符");
+    ids.add(id);
+    return {id,title,body,pinned,updated};
+  });
+}
+
+try { notes = parse(localStorage.getItem(key) ?? "[]"); }
+catch { status.textContent = "無法讀取本機備忘錄。可使用先前的備份復原。"; }
+
+function save(next) {
+  try { localStorage.setItem(key, JSON.stringify(next)); }
+  catch { status.textContent = "儲存失敗。請確認瀏覽器允許儲存且有足夠空間。"; return false; }
+  notes = next;
+  status.textContent = "";
+  return true;
+}
+
+function renderList() {
+  const list = element("list");
+  list.replaceChildren();
+  const query = element("search").value.trim().toLocaleLowerCase();
+  const visible = notes.filter(note => (note.title + "\n" + note.body).toLocaleLowerCase().includes(query))
+    .sort((a,b) => Number(b.pinned) - Number(a.pinned) || b.updated - a.updated);
+  for (const [pinned,label] of [[true,"已置頂"],[false,"備忘錄"]]) {
+    const group = visible.filter(note => note.pinned === pinned);
+    if (!group.length) continue;
+    const heading = document.createElement("h2");
+    heading.textContent = label;
+    list.append(heading);
+    for (const note of group) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "note";
+      button.setAttribute("aria-current", String(note.id === selected));
+      const title = document.createElement("strong");
+      title.textContent = note.title.trim() || "未命名備忘錄";
+      const preview = document.createElement("span");
+      preview.textContent = note.body.replace(/\s+/g," ").trim() || date.format(note.updated);
+      button.append(title,preview);
+      button.onclick = () => { openNote(note.id); element("title").focus(); };
+      list.append(button);
+    }
+  }
+  if (!visible.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty muted";
+    empty.textContent = query ? "沒有符合的備忘錄。" : "目前沒有備忘錄。";
+    list.append(empty);
+  }
+}
+
+function openNote(id) {
+  selected = id;
+  const note = notes.find(item => item.id === id);
+  element("layout").toggleAttribute("data-editing", Boolean(note));
+  element("editor").hidden = !note;
+  element("empty").hidden = Boolean(note);
+  if (note) {
+    element("title").value = note.title;
+    element("body").value = note.body;
+    element("pin").textContent = note.pinned ? "取消置頂" : "置頂";
+    element("updated").textContent = date.format(note.updated);
+  }
+  renderList();
+}
+
+function update(changes) {
+  const updated = Date.now();
+  if (!save(notes.map(note => note.id === selected ? {...note,...changes,updated} : note))) return;
+  element("updated").textContent = date.format(updated);
+  renderList();
+}
+element("add").onclick = () => {
+  const note = {id:crypto.randomUUID(),title:"",body:"",pinned:false,updated:Date.now()};
+  if (!save([...notes,note])) return;
+  element("search").value = "";
+  openNote(note.id);
+  element("title").focus();
+};
+element("back").onclick = () => { openNote(null); element("search").focus(); };
+element("search").oninput = renderList;
+for (const field of ["title","body"]) {
+  element(field).oninput = () => update({title:element("title").value,body:element("body").value});
+}
+element("pin").onclick = () => {
+  update({pinned:!notes.find(note => note.id === selected).pinned});
+  element("pin").textContent = notes.find(note => note.id === selected).pinned ? "取消置頂" : "置頂";
+};
+element("remove").onclick = () => {
+  if (confirm("確定刪除這則備忘錄？") && save(notes.filter(note => note.id !== selected))) {
+    openNote(null);
+    element("add").focus();
+  }
+};
+element("export").onclick = () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(notes,null,2)],{type:"application/json"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "notes-" + new Date().toISOString().slice(0,10) + ".json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+};
+element("import").onclick = () => element("file").click();
+element("file").onchange = async event => {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+  try {
+    const incoming = parse(await file.text());
+    const merged = new Map(notes.map(note => [note.id,note]));
+    for (const note of incoming) {
+      if (!merged.has(note.id) || note.updated > merged.get(note.id).updated) merged.set(note.id,note);
+    }
+    if (save([...merged.values()])) {
+      openNote(selected);
+      status.textContent = "備份已匯入。";
+    }
+  } catch { status.textContent = "無法匯入，請選擇有效的備忘錄備份。"; }
+};
+openNote(null);
+</script></body></html>
