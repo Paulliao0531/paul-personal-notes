@@ -54,7 +54,8 @@ small{font-size:.88rem}
 .body-wrap .rich-view{padding:8px 0}
 .body-wrap textarea{resize:none;overflow:hidden}
 .check-field{border-radius:8px}
-.check-row[data-check] .check-field{background:#f3e5d4;border:1px solid #c9aa86}
+.check-row[data-check] .check-field{background:#f3e5d4;border:1px solid var(--line)}
+.title:focus,.body:focus,.check-text:focus{outline:2px solid var(--line);outline-offset:-2px;border-radius:8px}
 .check-field .rich-view,.check-field>.check-text{padding:8px;line-height:1.5}
 .check-field::after{display:none}
 .check-row.done .rich-view{text-decoration:line-through}
