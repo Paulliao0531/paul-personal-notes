@@ -8,7 +8,7 @@
 <style>
 :root{font:16px/1.5 system-ui,"Microsoft JhengHei",sans-serif;color:#29241a;background:#faf6eb;--line:#e8dec7;--gold:#ffda71}
 *{box-sizing:border-box}body{margin:0}button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;background:#fffdf5;border:1px solid var(--line);border-radius:10px;padding:8px 12px}button:hover{background:#fff0c1}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #896005;outline-offset:2px}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 0;border-bottom:1px solid var(--line)}h1{font-size:1.45rem;margin:0}h2{font-size:1rem;margin:20px 0 10px}main{max-width:1100px;padding:0 24px;margin:auto}.primary{background:var(--gold);border-color:#e6b84a;font-weight:700}.layout{display:grid;grid-template-columns:minmax(235px,310px) minmax(0,1fr);gap:22px;padding:24px 0}.search{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fffdf7}.note{display:block;width:100%;text-align:left;margin:0 0 8px;overflow:hidden}.note strong,.note span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.note span,small,.muted{color:#655a46}.note[aria-current=true]{background:#ffe7a5;border-color:#d7a331}.paper{min-height:500px;background:#fffef9;border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 8px 22px #53431a0d}.tools,.backup{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tools{margin-bottom:16px}.tools small{margin-inline-start:auto}.title,.body{width:100%;border:0;background:transparent;padding:8px 0}.title{font-size:1.7rem;font-weight:700;border-bottom:1px solid var(--line)}.body{min-height:340px;resize:vertical}.backup{border-top:1px solid var(--line);padding:14px 0 24px}.empty{padding:22px 0}.back{display:none}[hidden]{display:none!important}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 0;border-bottom:1px solid var(--line)}h1{font-size:1.45rem;margin:0}h2{font-size:1rem;margin:20px 0 10px}main{max-width:1100px;padding:0 24px;margin:auto}.primary{background:var(--gold);border-color:#e6b84a;font-weight:700}.layout{display:grid;grid-template-columns:minmax(235px,310px) minmax(0,1fr);gap:22px;padding:24px 0}.search{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fffdf7}.note{display:block;width:100%;text-align:left;margin:0 0 8px;overflow:hidden}.note strong,.note span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.note span,small,.muted{color:#655a46}.note[aria-current=true]{background:#ffe7a5;border-color:#d7a331}.paper{min-height:500px;background:#fffef9;border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 8px 22px #53431a0d}.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tools{margin-bottom:16px}.tools small{margin-inline-start:auto}.title,.body{width:100%;border:0;background:transparent;padding:8px 0}.title{font-size:1.7rem;font-weight:700;border-bottom:1px solid var(--line)}.body{min-height:340px;resize:vertical}.empty{padding:22px 0}.back{display:none}[hidden]{display:none!important}
 @media(max-width:650px){main{padding:0 14px}header{padding:14px 0}.layout{display:block;padding:14px 0}.paper{padding:14px;min-height:65vh}.layout:not([data-editing]) .paper{display:none}.layout[data-editing] aside{display:none}.back{display:inline-block}.tools small{margin:0}.body{min-height:45vh}}
 @media(max-width:650px){.check-row{--indent-size:16px}} .check-row{display:flex;align-items:center;gap:5px;margin:3px 0;padding-inline-start:calc(var(--depth,0) * var(--indent-size,24px));touch-action:pan-y;border-block-start:2px solid transparent}.check-row.drop-before{border-block-start-color:#a8770d}.check-row.drop-after{box-shadow:0 2px #a8770d}.check-row.dragging{opacity:.55}.check-text{flex:1;min-width:0;border:0;background:transparent;padding:7px 2px;touch-action:pan-y}.check-text:focus{outline-offset:-2px}.check-row.done .check-text{text-decoration:line-through;color:#655a46}.handle{touch-action:none;cursor:grab;padding:5px;border:0;background:transparent}.circle{appearance:none;flex:none;width:22px;height:22px;margin:0;border:2px solid #a8770d;border-radius:50%;display:grid;place-items:center;cursor:pointer}.circle:checked{background:#ffda71}.circle:checked::before{content:"✓";font-weight:700;font-size:14px}.circle:focus-visible{outline:2px solid #896005;outline-offset:2px}.check-options{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:9px 0}.check-options label{display:flex;align-items:center;gap:5px}.check-options input{accent-color:#a8770d}
 .mobile-back{display:none}
@@ -20,10 +20,10 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
   main{padding-inline:max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right));padding-bottom:env(safe-area-inset-bottom)}
   header{position:sticky;top:0;z-index:2;background:#faf6eb;padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:8px}
   header h1{font-size:1.15rem}
-  header button,.tools button,.check-options button,.backup button{min-height:44px}
+  header button,.tools button,.check-options button{min-height:44px}
   main[data-editing] header{justify-content:flex-start}
   main[data-editing] .mobile-back{display:inline-block}
-  main[data-editing] #add,.tools .back,main[data-editing] .backup{display:none}
+  main[data-editing] #add,.tools .back{display:none}
   .layout{padding:12px 0}
   .paper{min-height:calc(100svh - 80px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border-radius:14px;padding:12px}
   .tools{margin-bottom:8px}.tools small{margin-inline-start:auto}
@@ -75,6 +75,7 @@ small{font-size:.88rem}
 </head>
 <body><main>
 <header><button class="mobile-back" id="mobileBack" type="button">‹ 備忘錄</button><h1>隨手備忘錄</h1><button class="primary" id="add" type="button">＋ 新增備忘錄</button></header>
+<p id="syncState" class="muted" role="status"></p>
 <div class="layout" id="layout">
 <aside aria-label="備忘錄清單"><input id="search" class="search" type="search" placeholder="搜尋文字或 #標籤" aria-label="搜尋備忘錄"><div class="list-controls"><label class="list-sort">排序<select id="noteSort"><option value="updated">修改日期（最新優先）</option><option value="title">名稱（由小到大）</option></select></label><div id="tagFilters" class="tag-filters" role="group" aria-label="標籤篩選" hidden></div></div><div id="list"></div></aside>
 <section class="paper" aria-label="編輯備忘錄">
@@ -84,7 +85,6 @@ small{font-size:.88rem}
 <div class="check-options" id="formatTools"><button data-style="bold"><strong>粗體</strong></button><button data-style="red">紅色</button><button data-style="blue">藍色</button><button data-style="black">黑色</button><button id="selectAll">全選文字</button></div><div class="check-options"><button id="checklist" type="button">加上圓框</button><button id="outdent" type="button" hidden>減少縮排</button><button id="indent" type="button" hidden>增加縮排</button><label><input type="checkbox" id="sortChecked">已完成移到底部</label></div><div id="rows" hidden></div><textarea id="body" class="body" aria-label="備忘錄內容" placeholder="寫下你的備忘錄…"></textarea></div>
 <p class="muted" id="empty">選取一則備忘錄，或新增一則。</p>
 </section></div>
-<div class="backup"><button id="export" type="button">匯出備份</button><button id="import" type="button">匯入備份</button><input id="file" type="file" accept=".json,application/json" hidden><small>資料儲存在此瀏覽器。換裝置可用備份移轉。</small></div>
 <p id="status" role="status"></p>
 </main>
 <script>
@@ -273,19 +273,20 @@ function setupSwipe(wrapper,panel,index) {
 }
 
 
-try { notes = parse(localStorage.getItem(key) ?? "[]"); }
-catch { status.textContent = "無法讀取本機備忘錄。可使用先前的備份復原。"; }
-
 function save(next) {
-  try { localStorage.setItem(key, JSON.stringify(next)); }
-  catch { status.textContent = "儲存失敗。請確認瀏覽器允許儲存且有足夠空間。"; return false; }
-  queueSync(notes,next);
+  const previous = new Map(notes.map(note=>[note.id,note]));
+  for (const note of next) {
+    if (note !== previous.get(note.id)) pending.set(note.id,{note});
+    previous.delete(note.id);
+  }
+  for (const note of previous.values()) pending.set(note.id,{deleted:Math.max(Date.now(),note.updated+1)});
   notes = next;
   status.textContent = "";
+  showSync("正在儲存…");
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(sync,250);
   return true;
 }
-
-const noteSortKey = key + "-sort";
 const labelOrder = new Intl.Collator("zh-TW", {numeric:true,sensitivity:"base"});
 const noteName = note => note.title.trim() || "未命名備忘錄";
 const normalizeTag = value => value.normalize("NFKC").toLocaleLowerCase();
@@ -390,7 +391,7 @@ function openNote(id) {
 }
 
 function update(changes) {
-  const updated = Date.now();
+  const updated = Math.max(Date.now(),currentNote().updated+1);
   if (!save(notes.map(note => note.id === selected ? {...note,...changes,updated} : note))) return false;
   element("updated").textContent = date.format(updated);
   renderList();
@@ -407,15 +408,7 @@ element("add").onclick = () => {
 element("mobileBack").onclick = () => openNote(null);
 element("back").onclick = () => { openNote(null); element("search").focus(); };
 element("search").oninput = renderList;
-try {
-  if (localStorage.getItem(noteSortKey) === "title") element("noteSort").value = "title";
-} catch {
-  // The default sort still works when browser storage is unavailable.
-}
-element("noteSort").onchange = () => {
-  try { localStorage.setItem(noteSortKey,element("noteSort").value); } catch {}
-  renderList();
-};
+element("noteSort").onchange = renderList;
 element("title").oninput = () => update({title:element("title").value});
 setupFormatting();
 element("pin").onclick = () => {
@@ -427,31 +420,6 @@ element("remove").onclick = () => {
     openNote(null);
     element("add").focus();
   }
-};
-element("export").onclick = () => {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(notes,null,2)],{type:"application/json"}));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "notes-" + new Date().toISOString().slice(0,10) + ".json";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url),1000);
-};
-element("import").onclick = () => element("file").click();
-element("file").onchange = async event => {
-  const file = event.target.files[0];
-  event.target.value = "";
-  if (!file) return;
-  try {
-    const incoming = parse(await file.text());
-    const merged = new Map(notes.map(note => [note.id,note]));
-    for (const note of incoming) {
-      if (!merged.has(note.id) || note.updated > merged.get(note.id).updated) merged.set(note.id,note);
-    }
-    if (save([...merged.values()])) {
-      openNote(selected);
-      status.textContent = "備份已匯入。";
-    }
-  } catch { status.textContent = "無法匯入，請選擇有效的備忘錄備份。"; }
 };
 let activeRow = 0;
 let dragging = null;
@@ -717,73 +685,105 @@ element("indent").onclick = () => shiftBranch(activeRow,1);
 element("outdent").onclick = () => shiftBranch(activeRow,-1);
 element("sortChecked").onchange = event => applyRows(getRows(currentNote()),activeRow,undefined,event.target.checked,true);
 
-const syncKey=key+"-shared";
-const syncLabel=document.querySelector(".backup small");
-let syncEnabled=false;
-let syncing=false;
-let sharedTimer;
-let tombstones;
-try { tombstones=new Map(JSON.parse(localStorage.getItem(syncKey) ?? "[]")); }
-catch { tombstones=new Map(); }
+const pending = new Map();
+let saveTimer;
+let syncing = false;
+let ready = false;
+const add = element("add");
+add.disabled = true;
 
-function queueSync(previous,next) {
-  const ids=new Set(next.map(note=>note.id));
-  for (const note of previous) {
-    if (!ids.has(note.id)) tombstones.set(note.id,Math.max(Date.now(),note.updated+1));
+function showSync(message) {
+  const badge = element("syncState");
+  if (badge.textContent !== message) badge.textContent = message;
+}
+
+async function requestNotes(changes) {
+  const request = {cache:"no-store",signal:AbortSignal.timeout(8000)};
+  if (changes) Object.assign(request,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(changes)});
+  const response = await fetch("./api/notes",request);
+  if (!response.ok) throw Error("網站儲存服務無法連線");
+  return parse(JSON.stringify((await response.json()).notes));
+}
+
+async function loadNotes() {
+  let legacy;
+  try { legacy = localStorage.getItem(key); } catch {}
+  let incoming;
+  try { incoming = legacy ? parse(legacy) : []; }
+  catch {
+    status.textContent = "此瀏覽器的舊備忘錄格式無法轉移。";
+    return requestNotes();
   }
-  for (const note of next) {
-    if (note.updated > (tombstones.get(note.id) ?? -Infinity)) tombstones.delete(note.id);
-  }
-  try { localStorage.setItem(syncKey,JSON.stringify([...tombstones])); }
-  catch { syncLabel.textContent="無法儲存同步紀錄。"; }
-  if(syncEnabled) {
-    clearTimeout(sharedTimer);
-    sharedTimer=setTimeout(sync,500);
-  }
+  const remote = incoming.length ? await requestNotes({notes:incoming,deleted:[]}) : await requestNotes();
+  try {
+    if (localStorage.getItem(key) === legacy) {
+      localStorage.removeItem(key);
+      localStorage.removeItem(key+"-shared");
+      localStorage.removeItem(key+"-sort");
+    }
+  } catch {}
+  return remote;
 }
 
 async function sync() {
-  if (syncing || !syncEnabled) return;
-  syncing=true;
-  const sent=notes;
-  const deleted=[...tombstones];
+  if (syncing) return;
+  syncing = true;
+  const sent = new Map(pending);
   try {
-    const response=await fetch("./api/notes",{
-      method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({notes:sent,deleted}),signal:AbortSignal.timeout(8000)
-    });
-    if (!response.ok) throw Error("sync");
-    const remote=await response.json();
-    const incoming=parse(JSON.stringify(remote.notes));
-    if (sent!==notes) {
-      sharedTimer=setTimeout(sync,300);
+    let incoming;
+    if (!ready) {
+      incoming = await loadNotes();
+      ready = true;
+      add.disabled = false;
+    } else if (sent.size) {
+      const changes = {notes:[],deleted:[]};
+      for (const [id,change] of sent) {
+        if (change.note) changes.notes.push(change.note);
+        else changes.deleted.push([id,change.deleted]);
+      }
+      incoming = await requestNotes(changes);
+      for (const [id,change] of sent) if (pending.get(id) === change) pending.delete(id);
+    } else {
+      incoming = await requestNotes();
+    }
+    const before = currentNote();
+    const records = new Map(incoming.map(note => [note.id,note]));
+    for (const [id,change] of pending) {
+      if (change.note) records.set(id,change.note);
+      else records.delete(id);
+    }
+    const after = records.get(selected);
+    const changed = JSON.stringify(before) !== JSON.stringify(after);
+    if (changed && document.activeElement?.matches("#title,textarea")) {
+      showSync("網站有更新，離開編輯欄位後載入");
       return;
     }
-    const before=currentNote();
-    const after=incoming.find(note=>note.id===selected);
-    const changed=JSON.stringify(before)!==JSON.stringify(after);
-    if (changed && document.activeElement?.matches("#title,textarea")) return;
-    localStorage.setItem(syncKey,JSON.stringify(remote.deleted));
-    localStorage.setItem(key,JSON.stringify(incoming));
-    tombstones=new Map(remote.deleted);
-    notes=incoming;
+    notes = [...records.values()];
     if (changed) openNote(after ? selected : null);
     else renderList();
-    syncLabel.textContent="已同步至共用儲存";
-  } catch { syncLabel.textContent="同步暫停，變更已先儲存在此瀏覽器。"; }
-  finally { syncing=false; }
+    showSync(pending.size ? "正在儲存…" : "已儲存至網站");
+  } catch {
+    showSync(pending.size ? "尚未儲存，請保持頁面開啟，系統會重試。" : "無法連線至網站，系統會重試。");
+  } finally {
+    syncing = false;
+    if ([...pending].some(([id,change]) => sent.get(id) !== change)) {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(sync,0);
+    }
+  }
 }
-if(location.protocol!=="file:") {
-  fetch("./api/notes",{cache:"no-store"}).then(response=>{
-    if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) return;
-    syncEnabled=true;
-    sync();
-    setInterval(sync,6000);
-    window.addEventListener("online",sync);
-    window.addEventListener("focus",sync);
-  }).catch(()=>{});
-}
-
 
 openNote(null);
+showSync("正在載入網站備忘錄…");
+sync();
+setInterval(sync,6000);
+window.addEventListener("online",sync);
+window.addEventListener("focus",sync);
+document.addEventListener("visibilitychange",()=>{if (!document.hidden) sync();});
+element("editor").addEventListener("focusout",()=>setTimeout(sync,0));
+window.addEventListener("beforeunload",event=>{
+  if (!pending.size) return;
+  event.preventDefault();
+  event.returnValue = "";
+});
 </script></body></html>

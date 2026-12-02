@@ -61,7 +61,7 @@ http.createServer(async (req,res)=>{
   try {
     if (pathname==="/api/notes") {
       res.setHeader("Content-Type","application/json");
-      if (req.method==="GET") return res.end('{"shared":true}');
+      if (req.method==="GET") return res.end(fs.existsSync(store) ? fs.readFileSync(store,"utf8") : '{"notes":[],"deleted":[]}');
       if (req.method!=="POST") return res.writeHead(405).end();
       if (!/^application\/json(?:;|$)/i.test(req.headers["content-type"] ?? "")) return res.writeHead(415).end();
       const parts=[];
