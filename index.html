@@ -39,12 +39,20 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
   .check-hit{min-width:44px;min-height:44px}
 }
 .check-hit{display:grid;place-items:center;flex:none;padding-inline:4px;cursor:pointer}
+
+.list-controls{display:grid;gap:9px;margin:10px 0}
+.list-sort{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#655a46}
+.list-sort select{max-width:100%;min-height:40px;padding:5px 8px;font:inherit;color:#29241a;border:1px solid var(--line);border-radius:10px;background:#fffdf7}
+.tag-filters{display:flex;flex-wrap:wrap;gap:6px}
+.tag-filters button{padding:5px 9px;max-width:100%;overflow-wrap:anywhere}
+.tag-filters button[aria-pressed=true]{background:#ffe7a5;border-color:#d7a331;font-weight:700}
+@media(max-width:650px){.list-sort select,.tag-filters button{min-height:44px}}
 </style>
 </head>
 <body><main>
 <header><button class="mobile-back" id="mobileBack" type="button">‹ 備忘錄</button><h1>隨手備忘錄</h1><button class="primary" id="add" type="button">＋ 新增備忘錄</button></header>
 <div class="layout" id="layout">
-<aside aria-label="備忘錄清單"><input id="search" class="search" type="search" placeholder="搜尋備忘錄" aria-label="搜尋備忘錄"><div id="list"></div></aside>
+<aside aria-label="備忘錄清單"><input id="search" class="search" type="search" placeholder="搜尋文字或 #標籤" aria-label="搜尋備忘錄"><div class="list-controls"><label class="list-sort">排序<select id="noteSort"><option value="updated">修改日期（最新優先）</option><option value="title">名稱（由小到大）</option></select></label><div id="tagFilters" class="tag-filters" role="group" aria-label="標籤篩選" hidden></div></div><div id="list"></div></aside>
 <section class="paper" aria-label="編輯備忘錄">
 <div id="editor" hidden>
 <div class="tools"><button class="back" id="back" type="button">‹ 清單</button><button id="pin" type="button">置頂</button><button id="remove" type="button">刪除</button><small id="updated"></small></div>
@@ -95,12 +103,57 @@ function save(next) {
   return true;
 }
 
+const noteSortKey = key + "-sort";
+const labelOrder = new Intl.Collator("zh-TW", {numeric:true,sensitivity:"base"});
+const noteName = note => note.title.trim() || "未命名備忘錄";
+const normalizeTag = value => value.normalize("NFKC").toLocaleLowerCase();
+const readTags = note => new Map(Array.from(
+  (note.title + "\n" + note.body).matchAll(/[#＃]([\p{L}\p{M}\p{N}_-]+)/gu),
+  match => [normalizeTag(match[1]), match[1]]
+));
+let selectedTag = "";
+let shownTags = "";
+
+function renderTags(tags) {
+  const filters = element("tagFilters");
+  if (selectedTag && !tags.has(selectedTag)) selectedTag = "";
+  const choices = [["","全部"],...Array.from(tags).sort((a,b) => labelOrder.compare(a[1],b[1]))];
+  const signature = JSON.stringify(choices);
+  if (signature !== shownTags) {
+    shownTags = signature;
+    filters.replaceChildren();
+    for (const [id,label] of choices) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.tag = id;
+      button.textContent = id ? "#" + label : label;
+      button.onclick = () => {
+        selectedTag = id;
+        renderList();
+      };
+      filters.append(button);
+    }
+  }
+  filters.hidden = tags.size === 0;
+  for (const button of filters.children) {
+    button.setAttribute("aria-pressed", String(button.dataset.tag === selectedTag));
+  }
+}
+
 function renderList() {
   const list = element("list");
   list.replaceChildren();
   const query = element("search").value.trim().toLocaleLowerCase();
-  const visible = notes.filter(note => (note.title + "\n" + note.body).toLocaleLowerCase().includes(query))
-    .sort((a,b) => Number(b.pinned) - Number(a.pinned) || b.updated - a.updated);
+  const tagQuery = query.match(/^[#＃]([\p{L}\p{M}\p{N}_-]+)$/u);
+  const taggedNotes = notes.map(note => ({note,tags:readTags(note)}));
+  renderTags(new Map(taggedNotes.flatMap(({tags}) => Array.from(tags))));
+  const byTitle = element("noteSort").value === "title";
+  const visible = taggedNotes.filter(({note,tags}) =>
+    (!selectedTag || tags.has(selectedTag)) &&
+    (tagQuery ? tags.has(normalizeTag(tagQuery[1])) :
+      (note.title + "\n" + note.body).toLocaleLowerCase().includes(query)))
+    .map(({note}) => note)
+    .sort((a,b) => (byTitle ? labelOrder.compare(noteName(a),noteName(b)) : 0) || b.updated - a.updated);
   for (const [pinned,label] of [[true,"已置頂"],[false,"備忘錄"]]) {
     const group = visible.filter(note => note.pinned === pinned);
     if (!group.length) continue;
@@ -113,7 +166,7 @@ function renderList() {
       button.className = "note";
       button.setAttribute("aria-current", String(note.id === selected));
       const title = document.createElement("strong");
-      title.textContent = note.title.trim() || "未命名備忘錄";
+      title.textContent = noteName(note);
       const preview = document.createElement("span");
       preview.textContent = note.body.replace(/\s+/g," ").trim() || date.format(note.updated);
       button.append(title,preview);
@@ -127,7 +180,7 @@ function renderList() {
   if (!visible.length) {
     const empty = document.createElement("p");
     empty.className = "empty muted";
-    empty.textContent = query ? "沒有符合的備忘錄。" : "目前沒有備忘錄。";
+    empty.textContent = query || selectedTag ? "沒有符合的備忘錄。" : "目前沒有備忘錄。";
     list.append(empty);
   }
 }
@@ -165,12 +218,22 @@ element("add").onclick = () => {
   const note = {id:crypto.randomUUID(),title:"",body:"",pinned:false,updated:Date.now()};
   if (!save([...notes,note])) return;
   element("search").value = "";
+  selectedTag = "";
   openNote(note.id);
   element("title").focus();
 };
 element("mobileBack").onclick = () => openNote(null);
 element("back").onclick = () => { openNote(null); element("search").focus(); };
 element("search").oninput = renderList;
+try {
+  if (localStorage.getItem(noteSortKey) === "title") element("noteSort").value = "title";
+} catch {
+  // The default sort still works when browser storage is unavailable.
+}
+element("noteSort").onchange = () => {
+  try { localStorage.setItem(noteSortKey,element("noteSort").value); } catch {}
+  renderList();
+};
 element("title").oninput = () => update({title:element("title").value});
 element("body").oninput = () => update({body:element("body").value,checks:undefined});
 element("pin").onclick = () => {
