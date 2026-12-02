@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#faf6eb">
 <title>隨手備忘錄</title>
 <style>
@@ -10,10 +10,35 @@
 *{box-sizing:border-box}body{margin:0}button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;background:#fffdf5;border:1px solid var(--line);border-radius:10px;padding:8px 12px}button:hover{background:#fff0c1}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #896005;outline-offset:2px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 0;border-bottom:1px solid var(--line)}h1{font-size:1.45rem;margin:0}h2{font-size:1rem;margin:20px 0 10px}main{max-width:1100px;padding:0 24px;margin:auto}.primary{background:var(--gold);border-color:#e6b84a;font-weight:700}.layout{display:grid;grid-template-columns:minmax(235px,310px) minmax(0,1fr);gap:22px;padding:24px 0}.search{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fffdf7}.note{display:block;width:100%;text-align:left;margin:0 0 8px;overflow:hidden}.note strong,.note span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.note span,small,.muted{color:#655a46}.note[aria-current=true]{background:#ffe7a5;border-color:#d7a331}.paper{min-height:500px;background:#fffef9;border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 8px 22px #53431a0d}.tools,.backup{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tools{margin-bottom:16px}.tools small{margin-inline-start:auto}.title,.body{width:100%;border:0;background:transparent;padding:8px 0}.title{font-size:1.7rem;font-weight:700;border-bottom:1px solid var(--line)}.body{min-height:340px;resize:vertical}.backup{border-top:1px solid var(--line);padding:14px 0 24px}.empty{padding:22px 0}.back{display:none}[hidden]{display:none!important}
 @media(max-width:650px){main{padding:0 14px}header{padding:14px 0}.layout{display:block;padding:14px 0}.paper{padding:14px;min-height:65vh}.layout:not([data-editing]) .paper{display:none}.layout[data-editing] aside{display:none}.back{display:inline-block}.tools small{margin:0}.body{min-height:45vh}}
-@media(max-width:650px){.check-row{--indent-size:16px}} .check-row{display:flex;align-items:center;gap:5px;margin:3px 0;padding-inline-start:calc(var(--depth,0) * var(--indent-size,24px));touch-action:pan-y;border-block-start:2px solid transparent}.check-row.drop-before{border-block-start-color:#a8770d}.check-row.drop-after{box-shadow:0 2px #a8770d}.check-row.dragging{opacity:.55}.check-text{flex:1;min-width:0;border:0;background:transparent;padding:7px 2px;touch-action:pan-y}.check-text:focus{outline-offset:-2px}.check-row.done .check-text{text-decoration:line-through;color:#655a46}.handle{touch-action:none;cursor:grab;padding:5px;border:0;background:transparent}.circle{appearance:none;flex:none;width:22px;height:22px;margin:0;border:2px solid #a8770d;border-radius:50%;display:grid;place-items:center;cursor:pointer}.circle:checked{background:#ffda71}.circle:checked::before{content:"✓";font-weight:700;font-size:14px}.circle:focus-visible{outline:2px solid #896005;outline-offset:2px}.check-options{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:9px 0}.check-options label{display:flex;align-items:center;gap:5px}.check-options input{accent-color:#a8770d}</style>
+@media(max-width:650px){.check-row{--indent-size:16px}} .check-row{display:flex;align-items:center;gap:5px;margin:3px 0;padding-inline-start:calc(var(--depth,0) * var(--indent-size,24px));touch-action:pan-y;border-block-start:2px solid transparent}.check-row.drop-before{border-block-start-color:#a8770d}.check-row.drop-after{box-shadow:0 2px #a8770d}.check-row.dragging{opacity:.55}.check-text{flex:1;min-width:0;border:0;background:transparent;padding:7px 2px;touch-action:pan-y}.check-text:focus{outline-offset:-2px}.check-row.done .check-text{text-decoration:line-through;color:#655a46}.handle{touch-action:none;cursor:grab;padding:5px;border:0;background:transparent}.circle{appearance:none;flex:none;width:22px;height:22px;margin:0;border:2px solid #a8770d;border-radius:50%;display:grid;place-items:center;cursor:pointer}.circle:checked{background:#ffda71}.circle:checked::before{content:"✓";font-weight:700;font-size:14px}.circle:focus-visible{outline:2px solid #896005;outline-offset:2px}.check-options{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:9px 0}.check-options label{display:flex;align-items:center;gap:5px}.check-options input{accent-color:#a8770d}
+.mobile-back{display:none}
+.check-field{flex:1;min-width:0;display:grid}
+.check-field::after,.check-field>.check-text{grid-area:1/1;padding:8px 2px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
+.check-field::after{content:attr(data-text) " ";visibility:hidden}
+.check-field>.check-text{width:100%;height:100%;margin:0;resize:none;overflow:hidden}
+@media(max-width:650px){
+  main{padding-inline:max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right));padding-bottom:env(safe-area-inset-bottom)}
+  header{position:sticky;top:0;z-index:2;background:#faf6eb;padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:8px}
+  header h1{font-size:1.15rem}
+  header button,.tools button,.check-options button,.backup button{min-height:44px}
+  main[data-editing] header{justify-content:flex-start}
+  main[data-editing] .mobile-back{display:inline-block}
+  main[data-editing] #add,.tools .back,main[data-editing] .backup{display:none}
+  .layout{padding:12px 0}
+  .paper{min-height:calc(100svh - 80px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border-radius:14px;padding:12px}
+  .tools{margin-bottom:8px}.tools small{margin-inline-start:auto}
+  .title{font-size:1.45rem}.body{min-height:50svh}
+  .check-options{gap:5px}.check-options button{padding-inline:8px}
+  .check-options label{min-height:44px}
+  .check-row{--indent-size:14px;gap:0;min-height:48px;align-items:flex-start}
+  .handle{min-width:36px;min-height:44px}.check-field>.check-text,.check-field::after{padding-block:11px}
+  .check-hit{min-width:44px;min-height:44px}
+}
+.check-hit{display:grid;place-items:center;flex:none;padding-inline:4px;cursor:pointer}
+</style>
 </head>
 <body><main>
-<header><h1>隨手備忘錄</h1><button class="primary" id="add" type="button">＋ 新增備忘錄</button></header>
+<header><button class="mobile-back" id="mobileBack" type="button">‹ 備忘錄</button><h1>隨手備忘錄</h1><button class="primary" id="add" type="button">＋ 新增備忘錄</button></header>
 <div class="layout" id="layout">
 <aside aria-label="備忘錄清單"><input id="search" class="search" type="search" placeholder="搜尋備忘錄" aria-label="搜尋備忘錄"><div id="list"></div></aside>
 <section class="paper" aria-label="編輯備忘錄">
@@ -33,6 +58,8 @@ const element = id => document.getElementById(id);
 const date = new Intl.DateTimeFormat("zh-TW", {dateStyle:"medium", timeStyle:"short"});
 const status = element("status");
 let selected = null;
+let listScroll = 0;
+const mobileLayout = matchMedia("(max-width: 650px)");
 let notes = [];
 
 function parse(text) {
@@ -86,7 +113,10 @@ function renderList() {
       const preview = document.createElement("span");
       preview.textContent = note.body.replace(/\s+/g," ").trim() || date.format(note.updated);
       button.append(title,preview);
-      button.onclick = () => { openNote(note.id); element("title").focus(); };
+      button.onclick = () => {
+        openNote(note.id);
+        if (!mobileLayout.matches) element("title").focus();
+      };
       list.append(button);
     }
   }
@@ -100,9 +130,12 @@ function renderList() {
 
 function openNote(id) {
   activeRow = 0;
+  const wasEditing = selected !== null;
+  if (mobileLayout.matches && !wasEditing && id !== null) listScroll = window.scrollY;
   selected = id;
   const note = notes.find(item => item.id === id);
   element("layout").toggleAttribute("data-editing", Boolean(note));
+  document.querySelector("main").toggleAttribute("data-editing", Boolean(note));
   element("editor").hidden = !note;
   element("empty").hidden = Boolean(note);
   if (note) {
@@ -112,6 +145,9 @@ function openNote(id) {
     element("updated").textContent = date.format(note.updated);
   }
   renderList();
+  if (mobileLayout.matches && wasEditing !== Boolean(note)) {
+    window.scrollTo(0,note ? 0 : listScroll);
+  }
 }
 
 function update(changes) {
@@ -128,6 +164,7 @@ element("add").onclick = () => {
   openNote(note.id);
   element("title").focus();
 };
+element("mobileBack").onclick = () => openNote(null);
 element("back").onclick = () => { openNote(null); element("search").focus(); };
 element("search").oninput = renderList;
 element("title").oninput = () => update({title:element("title").value});
@@ -333,10 +370,13 @@ function renderRows(note) {
         applyRows(rows,index,undefined,currentNote().sortChecked,true);
         panel.querySelectorAll(".check-row")[activeRow]?.querySelector(".circle")?.focus();
       };
-      wrapper.append(handle,circle);
+      const hit = document.createElement("label");
+      hit.className = "check-hit";
+      hit.append(circle);
+      wrapper.append(handle,hit);
       let swipe;
       wrapper.onpointerdown = event => {
-        if (event.pointerType === "touch" && !event.target.closest("button,.circle")) {
+        if (event.pointerType === "touch" && !event.target.closest("button,.check-hit")) {
           swipe = {id:event.pointerId,x:event.clientX,y:event.clientY};
         }
       };
@@ -350,7 +390,11 @@ function renderRows(note) {
       wrapper.onpointercancel = () => { swipe = null; };
     }
 
-    const field = document.createElement("input");
+    const fieldBox = document.createElement("div");
+    fieldBox.className = "check-field";
+    fieldBox.dataset.text = row.text;
+    const field = document.createElement("textarea");
+    field.rows = 1;
     field.className = "check-text";
     field.value = row.text;
     field.placeholder = row.check ? "清單項目" : "備忘錄文字";
@@ -358,6 +402,8 @@ function renderRows(note) {
     field.onfocus = () => { activeRow = index; };
     field.oninput = () => {
       const rows = getRows(currentNote());
+      field.value = field.value.replace(/\n/g," ");
+      fieldBox.dataset.text = field.value;
       rows[index].text = field.value;
       if (update({body:rows.map(item => item.text).join("\n")})) {
         element("body").value = currentNote().body;
@@ -403,7 +449,8 @@ function renderRows(note) {
         applyRows(rows,index-1,rows[index-1].text.length);
       }
     };
-    wrapper.append(field);
+    fieldBox.append(field);
+    wrapper.append(fieldBox);
     panel.append(wrapper);
   });
 }
