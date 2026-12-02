@@ -10,7 +10,7 @@
 *{box-sizing:border-box}body{margin:0}button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;background:#fffdf5;border:1px solid var(--line);border-radius:10px;padding:8px 12px}button:hover{background:#fff0c1}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #896005;outline-offset:2px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 0;border-bottom:1px solid var(--line)}h1{font-size:1.45rem;margin:0}h2{font-size:1rem;margin:20px 0 10px}main{max-width:1100px;padding:0 24px;margin:auto}.primary{background:var(--gold);border-color:#e6b84a;font-weight:700}.layout{display:grid;grid-template-columns:minmax(235px,310px) minmax(0,1fr);gap:22px;padding:24px 0}.search{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fffdf7}.note{display:block;width:100%;text-align:left;margin:0 0 8px;overflow:hidden}.note strong,.note span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.note span,small,.muted{color:#655a46}.note[aria-current=true]{background:#ffe7a5;border-color:#d7a331}.paper{min-height:500px;background:#fffef9;border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 8px 22px #53431a0d}.tools,.backup{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tools{margin-bottom:16px}.tools small{margin-inline-start:auto}.title,.body{width:100%;border:0;background:transparent;padding:8px 0}.title{font-size:1.7rem;font-weight:700;border-bottom:1px solid var(--line)}.body{min-height:340px;resize:vertical}.backup{border-top:1px solid var(--line);padding:14px 0 24px}.empty{padding:22px 0}.back{display:none}[hidden]{display:none!important}
 @media(max-width:650px){main{padding:0 14px}header{padding:14px 0}.layout{display:block;padding:14px 0}.paper{padding:14px;min-height:65vh}.layout:not([data-editing]) .paper{display:none}.layout[data-editing] aside{display:none}.back{display:inline-block}.tools small{margin:0}.body{min-height:45vh}}
-</style>
+@media(max-width:650px){.check-row{--indent-size:16px}} .check-row{display:flex;align-items:center;gap:5px;margin:3px 0;padding-inline-start:calc(var(--depth,0) * var(--indent-size,24px));touch-action:pan-y;border-block-start:2px solid transparent}.check-row.drop-before{border-block-start-color:#a8770d}.check-row.drop-after{box-shadow:0 2px #a8770d}.check-row.dragging{opacity:.55}.check-text{flex:1;min-width:0;border:0;background:transparent;padding:7px 2px;touch-action:pan-y}.check-text:focus{outline-offset:-2px}.check-row.done .check-text{text-decoration:line-through;color:#655a46}.handle{touch-action:none;cursor:grab;padding:5px;border:0;background:transparent}.circle{appearance:none;flex:none;width:22px;height:22px;margin:0;border:2px solid #a8770d;border-radius:50%;display:grid;place-items:center;cursor:pointer}.circle:checked{background:#ffda71}.circle:checked::before{content:"✓";font-weight:700;font-size:14px}.circle:focus-visible{outline:2px solid #896005;outline-offset:2px}.check-options{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:9px 0}.check-options label{display:flex;align-items:center;gap:5px}.check-options input{accent-color:#a8770d}</style>
 </head>
 <body><main>
 <header><h1>隨手備忘錄</h1><button class="primary" id="add" type="button">＋ 新增備忘錄</button></header>
@@ -20,7 +20,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 <div id="editor" hidden>
 <div class="tools"><button class="back" id="back" type="button">‹ 清單</button><button id="pin" type="button">置頂</button><button id="remove" type="button">刪除</button><small id="updated"></small></div>
 <input id="title" class="title" aria-label="標題" placeholder="標題">
-<textarea id="body" class="body" aria-label="備忘錄內容" placeholder="寫下你的備忘錄…"></textarea></div>
+<div class="check-options"><button id="checklist" type="button">◯ 核取清單</button><button id="outdent" type="button" hidden>減少縮排</button><button id="indent" type="button" hidden>增加縮排</button><label><input type="checkbox" id="sortChecked">已完成移到底部</label></div><div id="rows" hidden></div><textarea id="body" class="body" aria-label="備忘錄內容" placeholder="寫下你的備忘錄…"></textarea></div>
 <p class="muted" id="empty">選取一則備忘錄，或新增一則。</p>
 </section></div>
 <div class="backup"><button id="export" type="button">匯出備份</button><button id="import" type="button">匯入備份</button><input id="file" type="file" accept=".json,application/json" hidden><small>資料儲存在此瀏覽器。換裝置可用備份移轉。</small></div>
@@ -39,12 +39,17 @@ function parse(text) {
   const entries = JSON.parse(text);
   if (!Array.isArray(entries)) throw new Error("格式不符");
   const ids = new Set();
-  return entries.map(({id,title,body,pinned,updated}) => {
+  return entries.map(({id,title,body,pinned,updated,checks,sortChecked}) => {
     if (typeof id !== "string" || !id || ids.has(id) || typeof title !== "string" ||
         typeof body !== "string" || typeof pinned !== "boolean" ||
         !Number.isFinite(updated) || Math.abs(updated) > 8640000000000000) throw new Error("格式不符");
     ids.add(id);
-    return {id,title,body,pinned,updated};
+    const lines = body.split("\n");
+    if (checks !== undefined && (!Array.isArray(checks) || checks.length !== lines.length ||
+      !checks.every((item,index) => item === null || (item && typeof item.done === "boolean" &&
+        Number.isInteger(item.depth) && item.depth >= 0 && item.depth <= 4 &&
+        item.depth <= (checks[index - 1] ? checks[index - 1].depth + 1 : 0))))) throw new Error("格式不符");
+    return {id,title,body,pinned,updated,checks,sortChecked:sortChecked === true};
   });
 }
 
@@ -94,6 +99,7 @@ function renderList() {
 }
 
 function openNote(id) {
+  activeRow = 0;
   selected = id;
   const note = notes.find(item => item.id === id);
   element("layout").toggleAttribute("data-editing", Boolean(note));
@@ -101,7 +107,7 @@ function openNote(id) {
   element("empty").hidden = Boolean(note);
   if (note) {
     element("title").value = note.title;
-    element("body").value = note.body;
+    element("body").value = note.body; renderRows(note);
     element("pin").textContent = note.pinned ? "取消置頂" : "置頂";
     element("updated").textContent = date.format(note.updated);
   }
@@ -110,9 +116,10 @@ function openNote(id) {
 
 function update(changes) {
   const updated = Date.now();
-  if (!save(notes.map(note => note.id === selected ? {...note,...changes,updated} : note))) return;
+  if (!save(notes.map(note => note.id === selected ? {...note,...changes,updated} : note))) return false;
   element("updated").textContent = date.format(updated);
   renderList();
+  return true;
 }
 element("add").onclick = () => {
   const note = {id:crypto.randomUUID(),title:"",body:"",pinned:false,updated:Date.now()};
@@ -123,9 +130,8 @@ element("add").onclick = () => {
 };
 element("back").onclick = () => { openNote(null); element("search").focus(); };
 element("search").oninput = renderList;
-for (const field of ["title","body"]) {
-  element(field).oninput = () => update({title:element("title").value,body:element("body").value});
-}
+element("title").oninput = () => update({title:element("title").value});
+element("body").oninput = () => update({body:element("body").value,checks:undefined});
 element("pin").onclick = () => {
   update({pinned:!notes.find(note => note.id === selected).pinned});
   element("pin").textContent = notes.find(note => note.id === selected).pinned ? "取消置頂" : "置頂";
@@ -161,5 +167,259 @@ element("file").onchange = async event => {
     }
   } catch { status.textContent = "無法匯入，請選擇有效的備忘錄備份。"; }
 };
+let activeRow = 0;
+let dragging = null;
+const currentNote = () => notes.find(note => note.id === selected);
+const getRows = note => note.body.split("\n").map((text,index) => ({text,check:note.checks?.[index] ?? null}));
+const rowDepth = row => row?.check?.depth ?? 0;
+const endOfBranch = (rows,index) => {
+  let end = index + 1;
+  while (rows[end]?.check && rowDepth(rows[end]) > rowDepth(rows[index])) end++;
+  return end;
+};
+
+function sortRows(rows,depth=0) {
+  const result = [];
+  let start = 0;
+  while (start < rows.length) {
+    if (!rows[start].check) {
+      result.push(rows[start++]);
+      continue;
+    }
+    const branches = [];
+    while (rows[start]?.check && rowDepth(rows[start]) === depth) {
+      const end = endOfBranch(rows,start);
+      branches.push(rows.slice(start,end));
+      start = end;
+    }
+    branches.sort((a,b) => Number(a[0].check.done) - Number(b[0].check.done));
+    for (const [root,...children] of branches) {
+      result.push(root,...sortRows(children,depth+1));
+    }
+  }
+  return result;
+}
+
+function applyRows(rows,index=activeRow,caret,auto=currentNote().sortChecked,sort=false) {
+  // Keep each child attached to the preceding parent after structural edits.
+  for (let i=0; i<rows.length; i++) {
+    if (!rows[i].check) continue;
+    const max = rows[i-1]?.check ? rowDepth(rows[i-1])+1 : 0;
+    if (rowDepth(rows[i]) > max) rows[i].check = {...rows[i].check,depth:max};
+  }
+  if (sort && auto) {
+    const anchor = rows[index];
+    rows = sortRows(rows);
+    index = rows.indexOf(anchor);
+  }
+  const body = rows.map(row => row.text).join("\n");
+  const checks = rows.some(row => row.check) ? rows.map(row => row.check) : undefined;
+  if (!update({body,checks,sortChecked:auto})) return;
+  element("body").value = body;
+  activeRow = Math.max(0,Math.min(index,rows.length-1));
+  renderRows(currentNote());
+  if (caret === undefined) return;
+  const field = checks ? element("rows").querySelectorAll(".check-text")[activeRow] : element("body");
+  const offset = checks ? 0 : rows.slice(0,activeRow).reduce((sum,row) => sum+row.text.length+1,0);
+  field.focus();
+  field.setSelectionRange(offset+caret,offset+caret);
+}
+
+function shiftBranch(index,delta) {
+  const rows = getRows(currentNote());
+  if (!rows[index]?.check) return;
+  const end = endOfBranch(rows,index);
+  const depth = rowDepth(rows[index]);
+  const max = rows[index-1]?.check ? rowDepth(rows[index-1])+1 : 0;
+  if (depth+delta < 0 || depth+delta > max ||
+    rows.slice(index,end).some(row => rowDepth(row)+delta > 4)) return;
+  if (delta < 0) {
+    let parent = index-1;
+    while (rowDepth(rows[parent]) >= depth) parent--;
+    const destination = endOfBranch(rows,parent);
+    const branch = rows.splice(index,end-index);
+    branch.forEach(row => { row.check.depth += delta; });
+    index = destination-branch.length;
+    rows.splice(index,0,...branch);
+  } else {
+    for (let i=index; i<end; i++) rows[i].check.depth += delta;
+  }
+  applyRows(rows,index,undefined,currentNote().sortChecked,true);
+}
+
+function moveBranch(from,to,after) {
+  const rows = getRows(currentNote());
+  const end = endOfBranch(rows,from);
+  if (to >= from && to < end) return;
+  const destination = after ? endOfBranch(rows,to) : to;
+  const depth = rowDepth(rows[to]);
+  const moved = rows.splice(from,end-from);
+  const change = depth-rowDepth(moved[0]);
+  if (moved.some(row => rowDepth(row)+change > 4)) return;
+  moved.forEach(row => { row.check.depth += change; });
+  const insertAt = destination > from ? destination-moved.length : destination;
+  rows.splice(insertAt,0,...moved);
+  applyRows(rows,insertAt,undefined,currentNote().sortChecked,true);
+}
+
+function renderRows(note) {
+  const panel = element("rows");
+  panel.replaceChildren();
+  panel.hidden = !note.checks;
+  element("body").hidden = Boolean(note.checks);
+  element("sortChecked").checked = note.sortChecked;
+  element("indent").hidden = !note.checks;
+  element("outdent").hidden = !note.checks;
+  if (!note.checks) return;
+
+  getRows(note).forEach((row,index) => {
+    const wrapper = document.createElement("div");
+    wrapper.className = "check-row" + (row.check?.done ? " done" : "");
+    wrapper.dataset.row = index;
+    wrapper.style.setProperty("--depth",rowDepth(row));
+    if (row.check) {
+      const handle = document.createElement("button");
+      handle.type = "button";
+      handle.className = "handle";
+      handle.textContent = "⠿";
+      handle.setAttribute("aria-label","拖曳排序，可使用 Alt 加方向鍵");
+      handle.onpointerdown = event => {
+        if (event.button !== 0) return;
+        handle.setPointerCapture(event.pointerId);
+        dragging = {index,y:event.clientY,target:null,after:false};
+        wrapper.classList.add("dragging");
+      };
+      handle.onpointermove = event => {
+        if (!dragging || Math.abs(event.clientY-dragging.y) < 5) return;
+        dragging.target?.classList.remove("drop-before","drop-after");
+        const target = document.elementFromPoint(event.clientX,event.clientY)?.closest(".check-row");
+        dragging.target = target?.querySelector(".circle") ? target : null;
+        if (!dragging.target) return;
+        const bounds = target.getBoundingClientRect();
+        dragging.after = event.clientY > (bounds.top+bounds.bottom)/2;
+        target.classList.add(dragging.after ? "drop-after" : "drop-before");
+      };
+      const finish = event => {
+        if (!dragging) return;
+        const {target,after} = dragging;
+        dragging = null;
+        wrapper.classList.remove("dragging");
+        target?.classList.remove("drop-before","drop-after");
+        if (event.type === "pointerup" && target) moveBranch(index,Number(target.dataset.row),after);
+      };
+      handle.onpointerup = finish;
+      handle.onpointercancel = finish;
+      handle.onkeydown = event => {
+        if (!event.altKey || !["ArrowUp","ArrowDown"].includes(event.key)) return;
+        event.preventDefault();
+        const rows = getRows(currentNote());
+        const down = event.key === "ArrowDown";
+        const depth = rowDepth(rows[index]);
+        let target = down ? endOfBranch(rows,index) : index-1;
+        while (rows[target]?.check && rowDepth(rows[target]) > depth) target--;
+        if (rows[target]?.check && rowDepth(rows[target]) === depth) {
+          moveBranch(index,target,down);
+          panel.querySelectorAll(".check-row")[activeRow]?.querySelector(".handle")?.focus();
+        }
+      };
+      const circle = document.createElement("input");
+      circle.type = "checkbox";
+      circle.className = "circle";
+      circle.checked = row.check.done;
+      circle.setAttribute("aria-label",row.text ? "完成 "+row.text : "完成清單項目");
+      circle.onchange = () => {
+        const rows = getRows(currentNote());
+        rows[index].check.done = circle.checked;
+        applyRows(rows,index,undefined,currentNote().sortChecked,true);
+        panel.querySelectorAll(".check-row")[activeRow]?.querySelector(".circle")?.focus();
+      };
+      wrapper.append(handle,circle);
+      let swipe;
+      wrapper.onpointerdown = event => {
+        if (event.pointerType === "touch" && !event.target.closest("button,.circle")) {
+          swipe = {id:event.pointerId,x:event.clientX,y:event.clientY};
+        }
+      };
+      wrapper.onpointerup = event => {
+        if (!swipe || swipe.id !== event.pointerId) return;
+        const dx = event.clientX-swipe.x;
+        const dy = event.clientY-swipe.y;
+        swipe = null;
+        if (Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy)*1.5) shiftBranch(index,Math.sign(dx));
+      };
+      wrapper.onpointercancel = () => { swipe = null; };
+    }
+
+    const field = document.createElement("input");
+    field.className = "check-text";
+    field.value = row.text;
+    field.placeholder = row.check ? "清單項目" : "備忘錄文字";
+    field.setAttribute("aria-label",field.placeholder+" "+(index+1));
+    field.onfocus = () => { activeRow = index; };
+    field.oninput = () => {
+      const rows = getRows(currentNote());
+      rows[index].text = field.value;
+      if (update({body:rows.map(item => item.text).join("\n")})) {
+        element("body").value = currentNote().body;
+        wrapper.querySelector(".circle")?.setAttribute("aria-label", "完成 "+field.value);
+      }
+    };
+    field.onpaste = event => {
+      const content = event.clipboardData.getData("text").replace(/\r\n?/g,"\n");
+      if (!content.includes("\n")) return;
+      event.preventDefault();
+      const rows = getRows(currentNote());
+      const prefix = field.value.slice(0,field.selectionStart);
+      const suffix = field.value.slice(field.selectionEnd);
+      const parts = content.split("\n");
+      const pasted = parts.map((text,i) => ({text,check:row.check ? {...row.check,done:i===0 && row.check.done} : null}));
+      pasted[0].text = prefix+pasted[0].text;
+      pasted.at(-1).text += suffix;
+      rows.splice(index,1,...pasted);
+      applyRows(rows,index+parts.length-1,parts.at(-1).length);
+    };
+    field.onkeydown = event => {
+      if (event.isComposing || event.keyCode === 229) return;
+      const rows = getRows(currentNote());
+      if (event.key === "Tab" && row.check && (event.shiftKey ? rowDepth(row)>0 : rows[index-1]?.check && rowDepth(row)<rowDepth(rows[index-1])+1 && rowDepth(row)<4)) {
+        event.preventDefault();
+        shiftBranch(index,event.shiftKey ? -1 : 1);
+        panel.querySelectorAll(".check-text")[activeRow]?.focus();
+      } else if (event.key === "Enter") {
+        event.preventDefault();
+        if (!field.value && row.check) {
+          rows[index].check = null;
+          applyRows(rows,index,0);
+          return;
+        }
+        const trailing = field.value.slice(field.selectionEnd);
+        rows[index].text = field.value.slice(0,field.selectionStart);
+        const insertAt = endOfBranch(rows,index);
+        rows.splice(insertAt,0,{text:trailing,check:row.check ? {...row.check,done:false} : null});
+        applyRows(rows,insertAt,0,undefined,true);
+      } else if (event.key === "Backspace" && field.selectionStart === 0 && field.selectionEnd === 0 && index > 0 && !field.value) {
+        event.preventDefault();
+        rows.splice(index,1);
+        applyRows(rows,index-1,rows[index-1].text.length);
+      }
+    };
+    wrapper.append(field);
+    panel.append(wrapper);
+  });
+}
+
+element("checklist").onclick = () => {
+  const note = currentNote();
+  const rows = getRows(note);
+  const body = element("body");
+  const start = note.checks ? activeRow : body.value.slice(0,body.selectionStart).split("\n").length-1;
+  const end = note.checks ? start : body.value.slice(0,body.selectionEnd === body.selectionStart ? body.selectionEnd : body.selectionEnd-Number(body.value[body.selectionEnd-1]==="\n")).split("\n").length-1;
+  const remove = Boolean(rows[start].check);
+  for (let i=start; i<=end; i++) rows[i].check = remove ? null : rows[i].check ?? {done:false,depth:0};
+  applyRows(rows,start,rows[start].text.length,undefined,true);
+};
+element("indent").onclick = () => shiftBranch(activeRow,1);
+element("outdent").onclick = () => shiftBranch(activeRow,-1);
+element("sortChecked").onchange = event => applyRows(getRows(currentNote()),activeRow,undefined,event.target.checked,true);
 openNote(null);
 </script></body></html>
