@@ -4,11 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#faf6eb">
-<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-<link rel="manifest" href="./manifest.webmanifest">
-<meta name="apple-mobile-web-app-title" content="隨手備忘錄">
-<title>隨手備忘錄</title>
+<link rel="icon" href="./notes-icon.png"><link rel="apple-touch-icon" href="./notes-icon.png"><title>隨手備忘錄</title>
 <style>
 :root{font:16px/1.5 system-ui,"Microsoft JhengHei",sans-serif;color:#29241a;background:#faf6eb;--line:#e8dec7;--gold:#ffda71}
 *{box-sizing:border-box}body{margin:0}button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;background:#fffdf5;border:1px solid var(--line);border-radius:10px;padding:8px 12px}button:hover{background:#fff0c1}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #896005;outline-offset:2px}
@@ -40,6 +36,33 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 }
 .check-hit{display:grid;place-items:center;flex:none;padding-inline:4px;cursor:pointer}
 
+:root{font-size:18px}
+h2{font-size:1.1rem}
+small{font-size:.88rem}
+#formatTools button{min-height:44px}
+[data-style=red]{color:#ab2424}
+[data-style=blue]{color:#154da0}
+[data-style=black]{color:#161616}
+.rich-wrap{display:grid;min-width:0}
+.rich-wrap>*{grid-area:1/1;min-width:0}
+.rich-view,.rich-input{font:inherit;letter-spacing:inherit;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:8}
+.rich-view{pointer-events:none;color:#29241a}
+.rich-input{position:relative;color:transparent!important;caret-color:#29241a}
+.rich-input::placeholder{color:#726959}
+.rich-input::selection{background:#80b1f066}
+.rich-view b{font-weight:inherit;text-shadow:.45px 0 currentColor,-.45px 0 currentColor}
+.body-wrap .rich-view{padding:8px 0}
+.body-wrap textarea{resize:none;overflow:hidden}
+.check-field{border-radius:8px}
+.check-row[data-check] .check-field{background:#f3e5d4;border:1px solid #c9aa86}
+.check-field .rich-view,.check-field>.check-text{padding:8px;line-height:1.5}
+.check-field::after{display:none}
+.check-row.done .rich-view{text-decoration:line-through}
+.swipe-delete{order:-1;align-self:center;background:#a62424;color:white;padding-inline:8px}
+@media(max-width:650px){header h1{font-size:1.23rem}.title{font-size:1.6rem}.check-field .rich-view,.check-field>.check-text{padding-block:11px}}
+
+
+
 .list-controls{display:grid;gap:9px;margin:10px 0}
 .list-sort{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#655a46}
 .list-sort select{max-width:100%;min-height:40px;padding:5px 8px;font:inherit;color:#29241a;border:1px solid var(--line);border-radius:10px;background:#fffdf7}
@@ -57,7 +80,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 <div id="editor" hidden>
 <div class="tools"><button class="back" id="back" type="button">‹ 清單</button><button id="pin" type="button">置頂</button><button id="remove" type="button">刪除</button><small id="updated"></small></div>
 <input id="title" class="title" aria-label="標題" placeholder="標題">
-<div class="check-options"><button id="checklist" type="button">◯ 核取清單</button><button id="outdent" type="button" hidden>減少縮排</button><button id="indent" type="button" hidden>增加縮排</button><label><input type="checkbox" id="sortChecked">已完成移到底部</label></div><div id="rows" hidden></div><textarea id="body" class="body" aria-label="備忘錄內容" placeholder="寫下你的備忘錄…"></textarea></div>
+<div class="check-options" id="formatTools"><button data-style="bold"><strong>粗體</strong></button><button data-style="red">紅色</button><button data-style="blue">藍色</button><button data-style="black">黑色</button><button id="selectAll">全選文字</button></div><div class="check-options"><button id="checklist" type="button">加上圓框</button><button id="outdent" type="button" hidden>減少縮排</button><button id="indent" type="button" hidden>增加縮排</button><label><input type="checkbox" id="sortChecked">已完成移到底部</label></div><div id="rows" hidden></div><textarea id="body" class="body" aria-label="備忘錄內容" placeholder="寫下你的備忘錄…"></textarea></div>
 <p class="muted" id="empty">選取一則備忘錄，或新增一則。</p>
 </section></div>
 <div class="backup"><button id="export" type="button">匯出備份</button><button id="import" type="button">匯入備份</button><input id="file" type="file" accept=".json,application/json" hidden><small>資料儲存在此瀏覽器。換裝置可用備份移轉。</small></div>
@@ -78,7 +101,7 @@ function parse(text) {
   const entries = JSON.parse(text);
   if (!Array.isArray(entries)) throw new Error("格式不符");
   const ids = new Set();
-  return entries.map(({id,title,body,pinned,updated,checks,sortChecked}) => {
+  return entries.map(({id,title,body,pinned,updated,checks,sortChecked,formats}) => {
     if (typeof id !== "string" || !id || ids.has(id) || typeof title !== "string" ||
         typeof body !== "string" || typeof pinned !== "boolean" ||
         !Number.isFinite(updated) || Math.abs(updated) > 8640000000000000) throw new Error("格式不符");
@@ -88,9 +111,166 @@ function parse(text) {
       !checks.every((item,index) => item === null || (item && typeof item.done === "boolean" &&
         Number.isInteger(item.depth) && item.depth >= 0 && item.depth <= 4 &&
         item.depth <= (checks[index - 1] ? checks[index - 1].depth + 1 : 0))))) throw new Error("格式不符");
-    return {id,title,body,pinned,updated,checks,sortChecked:sortChecked === true};
+    return {id,title,body,pinned,updated,checks,formats:cleanFormats(lines,formats),sortChecked:sortChecked === true};
   });
 }
+
+
+function cleanFormats(lines, formats) {
+  if (!Array.isArray(formats)) return undefined;
+  return formatsOf(lines.map((text,i) => {
+    const format = formats[i];
+    return {format:Array.isArray(format) && format.length === text.length &&
+      format.every(code => Number.isInteger(code) && code >= 0 && code <= 5) ? format : null};
+  }));
+}
+function formatsOf(rows) {
+  return rows.some(row => row.format?.some(Boolean)) ?
+    rows.map(row => row.format?.some(Boolean) ? row.format : null) : undefined;
+}
+const rowCodes = row => row.format ?? Array(row.text.length).fill(0);
+function editCodes(before,codes,after,caret) {
+  if (before === after) return codes;
+  let start = 0;
+  while (start < caret && start < before.length && before[start] === after[start]) start++;
+  let tail = 0;
+  while (tail < before.length-start && tail < after.length-caret &&
+    before.at(-1-tail) === after.at(-1-tail)) tail++;
+  return [...codes.slice(0,start),...Array(after.length-start-tail).fill(codes[start-1] ?? 0),
+    ...codes.slice(before.length-tail)];
+}
+function attachPreview(field,wrapper) {
+  wrapper.classList.add("rich-wrap");
+  const view = document.createElement("div");
+  view.className = "rich-view";
+  view.setAttribute("aria-hidden","true");
+  wrapper.prepend(view);
+  field.classList.add("rich-input");
+}
+function paint(field,text,codes) {
+  const view = field.parentElement.firstElementChild;
+  view.replaceChildren();
+  for (let start=0; start<text.length;) {
+    const code = codes?.[start] ?? 0;
+    let end=start+1;
+    while (end<text.length && (codes?.[end] ?? 0) === code) end++;
+    const span=document.createElement(code & 1 ? "b" : "span");
+    if (code & 2) span.style.color="#ab2424";
+    if (code & 4) span.style.color="#154da0";
+    span.textContent=text.slice(start,end);
+    view.append(span);
+    start=end;
+  }
+  view.append("\u200b");
+}
+function bodyCodes(rows) {
+  return rows.flatMap((row,index) => index ? [0,...rowCodes(row)] : rowCodes(row));
+}
+function unpackCodes(rows,codes) {
+  let offset=0;
+  for (const row of rows) {
+    row.format=codes.slice(offset,offset+row.text.length);
+    offset+=row.text.length+1;
+  }
+}
+function paintBody(note) {
+  paint(element("body"),note.body,bodyCodes(getRows(note)));
+}
+function checklistLabel() {
+  const note=currentNote();
+  const field=element("body");
+  const index=note.checks ? activeRow : field.value.slice(0,field.selectionStart).split("\n").length-1;
+  element("checklist").textContent=note.checks?.[index] ? "移除圓框" : "加上圓框";
+}
+function setupFormatting() {
+  const body=element("body");
+  const wrapper=document.createElement("div");
+  wrapper.className="body-wrap";
+  body.before(wrapper);
+  wrapper.append(body);
+  attachPreview(body,wrapper);
+  body.oninput=()=>{
+    const note=currentNote();
+    const rows=body.value.split("\n").map(text=>({text}));
+    unpackCodes(rows,editCodes(note.body,bodyCodes(getRows(note)),body.value,body.selectionStart));
+    if (update({body:body.value,formats:formatsOf(rows)})) paintBody(currentNote());
+  };
+  const toolbar=element("formatTools");
+  let lastField=null;
+  element("editor").addEventListener("focusin",event=>{
+    if (event.target.matches("textarea,#title")) lastField=event.target;
+  });
+  toolbar.onpointerdown=event=>{if(event.target.closest("button")) event.preventDefault();};
+  toolbar.onclick=event=>{
+    const button=event.target.closest("button");
+    if (!button) return;
+    const note=currentNote();
+    const field=lastField?.isConnected && lastField.getClientRects().length ? lastField :
+      note.checks ? element("rows").querySelectorAll("textarea")[activeRow] : body;
+    if (!field) return;
+    if (button.id === "selectAll") {
+      field.focus();
+      field.select();
+      return;
+    }
+    const {selectionStart:start,selectionEnd:end}=field;
+    if (field.id === "title" || start === end) {
+      status.textContent="請先選取內文或清單項目的文字。";
+      return;
+    }
+    const rows=getRows(note);
+    const index=field===body ? -1 : Number(field.closest(".check-row").dataset.row);
+    const codes=index<0 ? bodyCodes(rows) : [...rowCodes(rows[index])];
+    const style=button.dataset.style;
+    const bold=codes.slice(start,end).some((code,i)=>field.value[start+i]!=="\n" && !(code & 1));
+    for (let i=start;i<end;i++) {
+      codes[i]=style==="bold" ? ((codes[i]&6)|Number(bold)) :
+        (codes[i]&1)|(style==="red" ? 2 : style==="blue" ? 4 : 0);
+    }
+    if(index<0) unpackCodes(rows,codes);
+    else rows[index].format=codes;
+    if (update({formats:formatsOf(rows)})) paint(field,field.value,codes);
+    field.focus();
+    field.setSelectionRange(start,end);
+  };
+}
+function setupSwipe(wrapper,panel,index) {
+  const remove=document.createElement("button");
+  remove.type="button";
+  remove.className="swipe-delete";
+  remove.textContent="刪除";
+  remove.hidden=true;
+  remove.onclick=()=>{
+    const rows=getRows(currentNote());
+    rows.splice(index,1);
+    applyRows(rows.length ? rows : [{text:"",check:null}],index);
+  };
+  wrapper.append(remove);
+  let swipe;
+  wrapper.onpointerdown=event=>{
+    if(event.pointerType==="touch" && !event.target.closest("button")) {
+      swipe={id:event.pointerId,x:event.clientX,y:event.clientY};
+    }
+  };
+  wrapper.onpointerup=event=>{
+    if(swipe?.id!==event.pointerId) return;
+    const dx=event.clientX-swipe.x;
+    const dy=event.clientY-swipe.y;
+    swipe=null;
+    if(Math.abs(dx)<45 || Math.abs(dx)<Math.abs(dy)*1.5) return;
+    panel.querySelectorAll(".swipe-delete").forEach(button=>{button.hidden=true;});
+    remove.hidden=dx<0;
+    wrapper.onclick=clickevent=>{
+      if(clickevent.target!==remove) {
+        clickevent.preventDefault();
+        clickevent.stopPropagation();
+      }
+      wrapper.onclick=null;
+    };
+  };
+  wrapper.onpointercancel=()=>{swipe=null;};
+}
+
 
 try { notes = parse(localStorage.getItem(key) ?? "[]"); }
 catch { status.textContent = "無法讀取本機備忘錄。可使用先前的備份復原。"; }
@@ -98,6 +278,7 @@ catch { status.textContent = "無法讀取本機備忘錄。可使用先前的�
 function save(next) {
   try { localStorage.setItem(key, JSON.stringify(next)); }
   catch { status.textContent = "儲存失敗。請確認瀏覽器允許儲存且有足夠空間。"; return false; }
+  queueSync(notes,next);
   notes = next;
   status.textContent = "";
   return true;
@@ -215,7 +396,7 @@ function update(changes) {
   return true;
 }
 element("add").onclick = () => {
-  const note = {id:crypto.randomUUID(),title:"",body:"",pinned:false,updated:Date.now()};
+  const note = {id:Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,"0")).join(""),title:"",body:"",pinned:false,updated:Date.now()};
   if (!save([...notes,note])) return;
   element("search").value = "";
   selectedTag = "";
@@ -235,7 +416,7 @@ element("noteSort").onchange = () => {
   renderList();
 };
 element("title").oninput = () => update({title:element("title").value});
-element("body").oninput = () => update({body:element("body").value,checks:undefined});
+setupFormatting();
 element("pin").onclick = () => {
   update({pinned:!notes.find(note => note.id === selected).pinned});
   element("pin").textContent = notes.find(note => note.id === selected).pinned ? "取消置頂" : "置頂";
@@ -274,7 +455,7 @@ element("file").onchange = async event => {
 let activeRow = 0;
 let dragging = null;
 const currentNote = () => notes.find(note => note.id === selected);
-const getRows = note => note.body.split("\n").map((text,index) => ({text,check:note.checks?.[index] ?? null}));
+const getRows = note => note.body.split("\n").map((text,index) => ({text,check:note.checks?.[index] ?? null,format:note.formats?.[index] ?? null}));
 const rowDepth = row => row?.check?.depth ?? 0;
 const endOfBranch = (rows,index) => {
   let end = index + 1;
@@ -318,7 +499,7 @@ function applyRows(rows,index=activeRow,caret,auto=currentNote().sortChecked,sor
   }
   const body = rows.map(row => row.text).join("\n");
   const checks = rows.some(row => row.check) ? rows.map(row => row.check) : undefined;
-  if (!update({body,checks,sortChecked:auto})) return;
+  if (!update({body,checks,formats:formatsOf(rows),sortChecked:auto})) return;
   element("body").value = body;
   activeRow = Math.max(0,Math.min(index,rows.length-1));
   renderRows(currentNote());
@@ -370,7 +551,9 @@ function renderRows(note) {
   const panel = element("rows");
   panel.replaceChildren();
   panel.hidden = !note.checks;
-  element("body").hidden = Boolean(note.checks);
+  element("body").parentElement.hidden = Boolean(note.checks);
+  paintBody(note);
+  checklistLabel();
   element("sortChecked").checked = note.sortChecked;
   element("indent").hidden = !note.checks;
   element("outdent").hidden = !note.checks;
@@ -380,6 +563,7 @@ function renderRows(note) {
     const wrapper = document.createElement("div");
     wrapper.className = "check-row" + (row.check?.done ? " done" : "");
     wrapper.dataset.row = index;
+    wrapper.toggleAttribute("data-check",!!row.check);
     wrapper.style.setProperty("--depth",rowDepth(row));
     if (row.check) {
       const handle = document.createElement("button");
@@ -441,20 +625,7 @@ function renderRows(note) {
       hit.className = "check-hit";
       hit.append(circle);
       wrapper.append(handle,hit);
-      let swipe;
-      wrapper.onpointerdown = event => {
-        if (event.pointerType === "touch" && !event.target.closest("button,.check-hit")) {
-          swipe = {id:event.pointerId,x:event.clientX,y:event.clientY};
-        }
-      };
-      wrapper.onpointerup = event => {
-        if (!swipe || swipe.id !== event.pointerId) return;
-        const dx = event.clientX-swipe.x;
-        const dy = event.clientY-swipe.y;
-        swipe = null;
-        if (Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy)*1.5) shiftBranch(index,Math.sign(dx));
-      };
-      wrapper.onpointercancel = () => { swipe = null; };
+      setupSwipe(wrapper,panel,index);
     }
 
     const fieldBox = document.createElement("div");
@@ -466,13 +637,15 @@ function renderRows(note) {
     field.value = row.text;
     field.placeholder = row.check ? "清單項目" : "備忘錄文字";
     field.setAttribute("aria-label",field.placeholder+" "+(index+1));
-    field.onfocus = () => { activeRow = index; };
+    field.onfocus = () => { activeRow = index; checklistLabel(); };
     field.oninput = () => {
       const rows = getRows(currentNote());
       field.value = field.value.replace(/\n/g," ");
       fieldBox.dataset.text = field.value;
+      rows[index].format = editCodes(rows[index].text,rowCodes(rows[index]),field.value,field.selectionStart);
       rows[index].text = field.value;
-      if (update({body:rows.map(item => item.text).join("\n")})) {
+      paint(field,field.value,rows[index].format);
+      if (update({body:rows.map(item => item.text).join("\n"),formats:formatsOf(rows)})) {
         element("body").value = currentNote().body;
         wrapper.querySelector(".circle")?.setAttribute("aria-label", "完成 "+field.value);
       }
@@ -488,6 +661,9 @@ function renderRows(note) {
       const pasted = parts.map((text,i) => ({text,check:row.check ? {...row.check,done:i===0 && row.check.done} : null}));
       pasted[0].text = prefix+pasted[0].text;
       pasted.at(-1).text += suffix;
+      const codes = rowCodes(rows[index]);
+      pasted[0].format = [...codes.slice(0,field.selectionStart),...Array(parts[0].length).fill(0)];
+      pasted.at(-1).format = [...Array(parts.at(-1).length).fill(0),...codes.slice(field.selectionEnd)];
       rows.splice(index,1,...pasted);
       applyRows(rows,index+parts.length-1,parts.at(-1).length);
     };
@@ -506,9 +682,11 @@ function renderRows(note) {
           return;
         }
         const trailing = field.value.slice(field.selectionEnd);
+        const codes = rowCodes(rows[index]);
+        rows[index].format = codes.slice(0,field.selectionStart);
         rows[index].text = field.value.slice(0,field.selectionStart);
         const insertAt = endOfBranch(rows,index);
-        rows.splice(insertAt,0,{text:trailing,check:row.check ? {...row.check,done:false} : null});
+        rows.splice(insertAt,0,{text:trailing,format:codes.slice(field.selectionEnd),check:row.check ? {...row.check,done:false} : null});
         applyRows(rows,insertAt,0,undefined,true);
       } else if (event.key === "Backspace" && field.selectionStart === 0 && field.selectionEnd === 0 && index > 0 && !field.value) {
         event.preventDefault();
@@ -517,6 +695,8 @@ function renderRows(note) {
       }
     };
     fieldBox.append(field);
+    attachPreview(field,fieldBox);
+    paint(field,row.text,row.format);
     wrapper.append(fieldBox);
     panel.append(wrapper);
   });
@@ -535,5 +715,74 @@ element("checklist").onclick = () => {
 element("indent").onclick = () => shiftBranch(activeRow,1);
 element("outdent").onclick = () => shiftBranch(activeRow,-1);
 element("sortChecked").onchange = event => applyRows(getRows(currentNote()),activeRow,undefined,event.target.checked,true);
+
+const syncKey=key+"-shared";
+const syncLabel=document.querySelector(".backup small");
+let syncEnabled=false;
+let syncing=false;
+let sharedTimer;
+let tombstones;
+try { tombstones=new Map(JSON.parse(localStorage.getItem(syncKey) ?? "[]")); }
+catch { tombstones=new Map(); }
+
+function queueSync(previous,next) {
+  const ids=new Set(next.map(note=>note.id));
+  for (const note of previous) {
+    if (!ids.has(note.id)) tombstones.set(note.id,Math.max(Date.now(),note.updated+1));
+  }
+  for (const note of next) {
+    if (note.updated > (tombstones.get(note.id) ?? -Infinity)) tombstones.delete(note.id);
+  }
+  try { localStorage.setItem(syncKey,JSON.stringify([...tombstones])); }
+  catch { syncLabel.textContent="無法儲存同步紀錄。"; }
+  if(syncEnabled) {
+    clearTimeout(sharedTimer);
+    sharedTimer=setTimeout(sync,500);
+  }
+}
+
+async function sync() {
+  if (syncing || !syncEnabled) return;
+  syncing=true;
+  const sent=notes;
+  const deleted=[...tombstones];
+  try {
+    const response=await fetch("./api/notes",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({notes:sent,deleted}),signal:AbortSignal.timeout(8000)
+    });
+    if (!response.ok) throw Error("sync");
+    const remote=await response.json();
+    const incoming=parse(JSON.stringify(remote.notes));
+    if (sent!==notes) {
+      sharedTimer=setTimeout(sync,300);
+      return;
+    }
+    const before=currentNote();
+    const after=incoming.find(note=>note.id===selected);
+    const changed=JSON.stringify(before)!==JSON.stringify(after);
+    if (changed && document.activeElement?.matches("#title,textarea")) return;
+    localStorage.setItem(syncKey,JSON.stringify(remote.deleted));
+    localStorage.setItem(key,JSON.stringify(incoming));
+    tombstones=new Map(remote.deleted);
+    notes=incoming;
+    if (changed) openNote(after ? selected : null);
+    else renderList();
+    syncLabel.textContent="已同步至共用儲存";
+  } catch { syncLabel.textContent="同步暫停，變更已先儲存在此瀏覽器。"; }
+  finally { syncing=false; }
+}
+if(location.protocol!=="file:") {
+  fetch("./api/notes",{cache:"no-store"}).then(response=>{
+    if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) return;
+    syncEnabled=true;
+    sync();
+    setInterval(sync,6000);
+    window.addEventListener("online",sync);
+    window.addEventListener("focus",sync);
+  }).catch(()=>{});
+}
+
+
 openNote(null);
 </script></body></html>
