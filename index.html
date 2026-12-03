@@ -59,6 +59,10 @@ small{font-size:.88rem}
 .check-field .rich-view,.check-field>.check-text{padding:8px;line-height:1.5}
 .check-field::after{display:none}
 .check-row.done .rich-view{text-decoration:line-through}
+.note-list-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px}
+.note-copy{display:grid;place-items:center;width:44px;height:44px;padding:0}
+.note-copy svg{width:20px;height:20px}
+.copy-feedback{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .row-actions{display:none;flex:none;gap:3px}
 .row-actions.is-open{display:flex}
 .row-action{display:grid;place-items:center;width:34px;height:34px;padding:0}
@@ -77,7 +81,7 @@ small{font-size:.88rem}
 
 .list-controls{display:grid;gap:9px;margin:10px 0}
 .list-sort{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#655a46}
-.list-sort select{max-width:100%;min-height:40px;padding:5px 8px;font:inherit;color:#29241a;border:1px solid var(--line);border-radius:10px;background:#fffdf7}
+.list-sort select,#writingMode{max-width:100%;min-height:40px;padding:5px 8px;font:inherit;color:#29241a;border:1px solid var(--line);border-radius:10px;background:#fffdf7}
 .tag-filters{display:flex;flex-wrap:wrap;gap:6px}
 .tag-filters button{padding:5px 9px;max-width:100%;overflow-wrap:anywhere}
 .tag-filters button[aria-pressed=true]{background:#ffe7a5;border-color:#d7a331;font-weight:700}
@@ -90,12 +94,12 @@ small{font-size:.88rem}
 <button id="googleSignOut" type="button" hidden>登出</button>
 <p id="syncState" class="muted" role="status"></p>
 <div class="layout" id="layout">
-<aside aria-label="備忘錄清單"><input id="search" class="search" type="search" placeholder="搜尋文字或 #標籤" aria-label="搜尋備忘錄"><div class="list-controls"><label class="list-sort">排序<select id="noteSort"><option value="updated">修改日期（最新優先）</option><option value="title">名稱（由小到大）</option></select></label><div id="tagFilters" class="tag-filters" role="group" aria-label="標籤篩選" hidden></div></div><div id="list"></div></aside>
+<aside aria-label="備忘錄清單"><p id="listCopyStatus" class="copy-feedback" role="status"></p><input id="search" class="search" type="search" placeholder="搜尋文字或 #標籤" aria-label="搜尋備忘錄"><div class="list-controls"><label class="list-sort">排序<select id="noteSort"><option value="updated">修改日期（最新優先）</option><option value="title">名稱（由小到大）</option></select></label><div id="tagFilters" class="tag-filters" role="group" aria-label="標籤篩選" hidden></div></div><div id="list"></div></aside>
 <section class="paper" aria-label="編輯備忘錄">
 <div id="editor" hidden>
 <div class="tools"><button class="back" id="back" type="button">‹ 清單</button><button id="pin" type="button">置頂</button><button id="remove" type="button">刪除</button><small id="updated"></small></div>
 <input id="title" class="title" aria-label="標題" placeholder="標題">
-<div class="check-options" id="formatTools"><button data-style="bold"><strong>粗體</strong></button><button data-style="red">紅色</button><button data-style="blue">藍色</button><button data-style="black">黑色</button><button id="selectAll">全選文字</button></div><div class="check-options"><button id="checklist" type="button">加上圓框</button><button id="outdent" type="button" hidden>減少縮排</button><button id="indent" type="button" hidden>增加縮排</button><label><input type="checkbox" id="sortChecked">已完成移到底部</label></div><div id="rows" hidden></div><textarea id="body" class="body" aria-label="備忘錄內容" placeholder="寫下你的備忘錄…"></textarea></div>
+<div class="check-options" id="formatTools"><button data-style="bold"><strong>粗體</strong></button><button data-style="red">紅色</button><button data-style="blue">藍色</button><button data-style="black">黑色</button><button id="copyNote" type="button">整篇複製</button></div><div class="check-options"><select id="writingMode" aria-label="輸入模式"><option value="note">備忘錄模式</option><option value="checklist">清單模式</option></select><button id="outdent" type="button" hidden>減少縮排</button><button id="indent" type="button" hidden>增加縮排</button><label><input type="checkbox" id="sortChecked">已完成移到底部</label></div><div id="rows" hidden></div><textarea id="body" class="body" aria-label="備忘錄內容" placeholder="寫下你的備忘錄…"></textarea></div>
 <p class="muted" id="empty">選取一則備忘錄，或新增一則。</p>
 </section></div>
 <p id="status" role="status"></p>
@@ -236,18 +240,17 @@ function setupFormatting() {
     if (event.target.matches("textarea,#title")) lastField=event.target;
   });
   toolbar.onpointerdown=event=>{if(event.target.closest("button")) event.preventDefault();};
-  toolbar.onclick=event=>{
+  toolbar.onclick=async event=>{
     const button=event.target.closest("button");
     if (!button) return;
     const note=currentNote();
+    if (button.id === "copyNote") {
+      await copyText(note.body,status);
+      return;
+    }
     const field=lastField?.isConnected && lastField.getClientRects().length ? lastField :
       note.checks ? element("rows").querySelectorAll("textarea")[activeRow] : body;
     if (!field) return;
-    if (button.id === "selectAll") {
-      field.focus();
-      field.select();
-      return;
-    }
     const {selectionStart:start,selectionEnd:end}=field;
     if (field.id === "title" || start === end) {
       status.textContent="請先選取內文或清單項目的文字。";
@@ -387,6 +390,25 @@ function renderTags(tags) {
   }
 }
 
+async function copyText(text,feedback) {
+  feedback.textContent = "";
+  try {
+    await navigator.clipboard.writeText(text);
+    feedback.textContent = "已複製備忘錄。";
+    return true;
+  } catch {
+    feedback.textContent = "無法存取剪貼簿，請允許剪貼簿權限後重試。";
+    return false;
+  }
+}
+
+function noteClipboardText(note) {
+  const body = getRows(note).map(({text,check}) => check
+    ? "  ".repeat(check.depth) + (check.done ? "☑ " : "☐ ") + text
+    : text).join("\n");
+  return note.title ? note.title + (body ? "\n\n" + body : "") : body;
+}
+
 function renderList() {
   const list = element("list");
   list.replaceChildren();
@@ -421,7 +443,28 @@ function renderList() {
         openNote(note.id);
         if (!mobileLayout.matches) element("title").focus();
       };
-      list.append(button);
+      const row = document.createElement("div");
+      row.className = "note-list-row";
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.className = "note-copy";
+      copy.title = "複製整份備忘錄";
+      copy.setAttribute("aria-label","複製「"+noteName(note)+"」");
+      const copyIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 5a1 1 0 0 0-1-1H6a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1"/></svg>';
+      copy.innerHTML = copyIcon;
+      let resetIcon;
+      copy.onclick = async () => {
+        const copied = await copyText(noteClipboardText(note),element("listCopyStatus"));
+        copy.textContent = copied ? "✓" : "!";
+        copy.title = copied ? "已複製" : "複製失敗，請確認剪貼簿權限";
+        clearTimeout(resetIcon);
+        resetIcon = setTimeout(()=>{
+          copy.innerHTML = copyIcon;
+          copy.title = "複製整份備忘錄";
+        },1800);
+      };
+      row.append(button,copy);
+      list.append(row);
     }
   }
   if (!visible.length) {
@@ -441,6 +484,8 @@ function openNote(id) {
   element("layout").toggleAttribute("data-editing", Boolean(note));
   document.querySelector("main").toggleAttribute("data-editing", Boolean(note));
   element("editor").hidden = !note;
+  status.textContent = "";
+  element("writingMode").value = note?.checks?.every(Boolean) ? "checklist" : "note";
   element("empty").hidden = Boolean(note);
   if (note) {
     element("title").value = note.title;
@@ -691,7 +736,11 @@ function renderRows(note) {
       const prefix = field.value.slice(0,field.selectionStart);
       const suffix = field.value.slice(field.selectionEnd);
       const parts = content.split("\n");
-      const pasted = parts.map((text,i) => ({text,check:row.check ? {...row.check,done:i===0 && row.check.done} : null}));
+        const checklistMode = element("writingMode").value === "checklist";
+      const pasted = parts.map((text,i) => ({
+        text,
+        check:i === 0 ? row.check : checklistMode ? {done:false,depth:rowDepth(row)} : null
+      }));
       pasted[0].text = prefix+pasted[0].text;
       pasted.at(-1).text += suffix;
       const codes = rowCodes(rows[index]);
@@ -699,6 +748,33 @@ function renderRows(note) {
       pasted.at(-1).format = [...Array(parts.at(-1).length).fill(0),...codes.slice(field.selectionEnd)];
       rows.splice(index,1,...pasted);
       applyRows(rows,index+parts.length-1,parts.at(-1).length);
+    };
+    const insertLine = () => {
+      const rows = getRows(currentNote());
+      const checklistMode = element("writingMode").value === "checklist";
+      if (!field.value && row.check) {
+        rows[index].check = null;
+        element("writingMode").value = "note";
+        applyRows(rows,index,0);
+        return;
+      }
+      const {selectionStart,selectionEnd} = field;
+      const codes = rowCodes(rows[index]);
+      rows[index].format = codes.slice(0,selectionStart);
+      rows[index].text = field.value.slice(0,selectionStart);
+      const insertAt = endOfBranch(rows,index);
+      rows.splice(insertAt,0,{
+        text:field.value.slice(selectionEnd),
+        format:codes.slice(selectionEnd),
+        check:checklistMode ? {done:false,depth:rowDepth(row)} : null
+      });
+      applyRows(rows,insertAt,0,undefined,checklistMode);
+    };
+    field.onbeforeinput = event => {
+      if (event.isComposing || !event.cancelable ||
+        !["insertLineBreak","insertParagraph"].includes(event.inputType)) return;
+      event.preventDefault();
+      insertLine();
     };
     field.onkeydown = event => {
       if (event.isComposing || event.keyCode === 229) return;
@@ -709,18 +785,7 @@ function renderRows(note) {
         panel.querySelectorAll(".check-text")[activeRow]?.focus();
       } else if (event.key === "Enter") {
         event.preventDefault();
-        if (!field.value && row.check) {
-          rows[index].check = null;
-          applyRows(rows,index,0);
-          return;
-        }
-        const trailing = field.value.slice(field.selectionEnd);
-        const codes = rowCodes(rows[index]);
-        rows[index].format = codes.slice(0,field.selectionStart);
-        rows[index].text = field.value.slice(0,field.selectionStart);
-        const insertAt = endOfBranch(rows,index);
-        rows.splice(insertAt,0,{text:trailing,format:codes.slice(field.selectionEnd),check:row.check ? {...row.check,done:false} : null});
-        applyRows(rows,insertAt,0,undefined,true);
+        insertLine();
       } else if (event.key === "Backspace" && field.selectionStart === 0 && field.selectionEnd === 0 && index > 0 && !field.value) {
         event.preventDefault();
         rows.splice(index,1);
@@ -737,14 +802,15 @@ function renderRows(note) {
   });
 }
 
-element("checklist").onclick = () => {
+element("writingMode").onchange = event => {
+  if (event.target.value !== "checklist") return;
   const note = currentNote();
   const rows = getRows(note);
   const body = element("body");
-  const start = note.checks ? activeRow : body.value.slice(0,body.selectionStart).split("\n").length-1;
-  const end = note.checks ? start : body.value.slice(0,body.selectionEnd === body.selectionStart ? body.selectionEnd : body.selectionEnd-Number(body.value[body.selectionEnd-1]==="\n")).split("\n").length-1;
-  for (let i=start; i<=end; i++) rows[i].check ??= {done:false,depth:0};
-  applyRows(rows,start,rows[start].text.length,undefined,true);
+  const index = note.checks ? activeRow : body.value.slice(0,body.selectionStart).split("\n").length-1;
+  if (rows[index].check) return;
+  rows[index].check = {done:false,depth:0};
+  applyRows(rows,index,rows[index].text.length);
 };
 element("indent").onclick = () => shiftBranch(activeRow,1);
 element("outdent").onclick = () => shiftBranch(activeRow,-1);
