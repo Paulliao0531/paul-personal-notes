@@ -75,6 +75,8 @@ small{font-size:.88rem}
 </head>
 <body><main>
 <header><button class="mobile-back" id="mobileBack" type="button">‹ 備忘錄</button><h1>隨手備忘錄</h1><button class="primary" id="add" type="button">＋ 新增備忘錄</button></header>
+<button id="googleSignIn" type="button" disabled>使用 Google 登入</button>
+<button id="googleSignOut" type="button" hidden>登出</button>
 <p id="syncState" class="muted" role="status"></p>
 <div class="layout" id="layout">
 <aside aria-label="備忘錄清單"><input id="search" class="search" type="search" placeholder="搜尋文字或 #標籤" aria-label="搜尋備忘錄"><div class="list-controls"><label class="list-sort">排序<select id="noteSort"><option value="updated">修改日期（最新優先）</option><option value="title">名稱（由小到大）</option></select></label><div id="tagFilters" class="tag-filters" role="group" aria-label="標籤篩選" hidden></div></div><div id="list"></div></aside>
@@ -87,6 +89,10 @@ small{font-size:.88rem}
 </section></div>
 <p id="status" role="status"></p>
 </main>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script defer src="./firebase-config.js"></script>
 <script>
 "use strict";
 const key = "paul-personal-notes-v1";
@@ -689,6 +695,8 @@ const pending = new Map();
 let saveTimer;
 let syncing = false;
 let ready = false;
+let cloudNotes;
+let session = 0;
 const add = element("add");
 add.disabled = true;
 
@@ -697,12 +705,31 @@ function showSync(message) {
   if (badge.textContent !== message) badge.textContent = message;
 }
 
+function merge(input,previous) {
+  const records=new Map(previous.notes.map(note=>[note.id,note]));
+  const deleted=new Map(previous.deleted);
+  for (const [id,time] of input.deleted) {
+    if (time >= (records.get(id)?.updated ?? -Infinity) && time > (deleted.get(id) ?? -Infinity)) {
+      deleted.set(id,time);
+      records.delete(id);
+    }
+  }
+  for (const note of input.notes) {
+    if (note.updated > Math.max(records.get(note.id)?.updated ?? -Infinity,deleted.get(note.id) ?? -Infinity)) {
+      deleted.delete(note.id);
+      records.set(note.id,note);
+    }
+  }
+  const next={notes:[...records.values()],deleted:[...deleted]};
+  return next;
+}
 async function requestNotes(changes) {
-  const request = {cache:"no-store",signal:AbortSignal.timeout(8000)};
-  if (changes) Object.assign(request,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(changes)});
-  const response = await fetch("./api/notes",request);
-  if (!response.ok) throw Error("網站儲存服務無法連線");
-  return parse(JSON.stringify((await response.json()).notes));
+  const reference = cloudNotes;
+  const unpack = snapshot => JSON.parse(snapshot.val() ?? '{"notes":[],"deleted":[]}');
+  const snapshot = changes
+    ? (await reference.transaction(value => JSON.stringify(merge(changes,JSON.parse(value ?? '{"notes":[],"deleted":[]}'))),undefined,false)).snapshot
+    : await reference.get();
+  return parse(JSON.stringify(unpack(snapshot).notes));
 }
 
 async function loadNotes() {
@@ -726,13 +753,15 @@ async function loadNotes() {
 }
 
 async function sync() {
-  if (syncing) return;
+  if (syncing || !cloudNotes) return;
   syncing = true;
+  const requestSession = session;
   const sent = new Map(pending);
   try {
     let incoming;
     if (!ready) {
       incoming = await loadNotes();
+      if (requestSession !== session) return;
       ready = true;
       add.disabled = false;
     } else if (sent.size) {
@@ -742,10 +771,12 @@ async function sync() {
         else changes.deleted.push([id,change.deleted]);
       }
       incoming = await requestNotes(changes);
+      if (requestSession !== session) return;
       for (const [id,change] of sent) if (pending.get(id) === change) pending.delete(id);
     } else {
       incoming = await requestNotes();
     }
+    if (requestSession !== session) return;
     const before = currentNote();
     const records = new Map(incoming.map(note => [note.id,note]));
     for (const [id,change] of pending) {
@@ -762,10 +793,17 @@ async function sync() {
     if (changed) openNote(after ? selected : null);
     else renderList();
     showSync(pending.size ? "正在儲存…" : "已儲存至網站");
-  } catch {
+  } catch (error) {
+    if (requestSession !== session) return;
+    if (/permission.denied/i.test(error.code ?? "")) {
+      cloudNotes = undefined;
+      showSync("此 Google 帳戶沒有備忘錄存取權。");
+      return;
+    }
     showSync(pending.size ? "尚未儲存，請保持頁面開啟，系統會重試。" : "無法連線至網站，系統會重試。");
   } finally {
     syncing = false;
+    if (requestSession !== session && cloudNotes) setTimeout(sync,0);
     if ([...pending].some(([id,change]) => sent.get(id) !== change)) {
       clearTimeout(saveTimer);
       saveTimer = setTimeout(sync,0);
@@ -774,8 +812,39 @@ async function sync() {
 }
 
 openNote(null);
-showSync("正在載入網站備忘錄…");
-sync();
+showSync("正在載入登入服務…");
+window.addEventListener("DOMContentLoaded",async()=>{
+  const signIn = element("googleSignIn");
+  const signOut = element("googleSignOut");
+  try {
+    firebase.initializeApp(window.notesFirebaseConfig);
+    const auth = firebase.auth();
+    await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+    signIn.onclick = async()=>{
+      try { await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }
+      catch { showSync("Google 登入未完成，請重試。"); }
+    };
+    signOut.onclick = async()=>{
+      if (pending.size) { showSync("請等備忘錄儲存後再登出。"); return; }
+      await auth.signOut();
+    };
+    auth.onAuthStateChanged(user=>{
+      session++;
+      cloudNotes = user?.emailVerified
+        ? firebase.database().ref("notes/"+user.uid) : undefined;
+      pending.clear();
+      notes = [];
+      ready = false;
+      add.disabled = true;
+      openNote(null);
+      signIn.disabled = false;
+      signIn.hidden = Boolean(user);
+      signOut.hidden = !user;
+      showSync(cloudNotes ? "正在載入網站備忘錄…" : user ? "此 Google 帳戶沒有備忘錄存取權。" : "請使用 Google 登入。");
+      sync();
+    });
+  } catch { showSync("Firebase 登入服務尚未設定完成。"); }
+});
 setInterval(sync,6000);
 window.addEventListener("online",sync);
 window.addEventListener("focus",sync);
