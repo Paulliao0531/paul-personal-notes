@@ -59,12 +59,36 @@ small{font-size:.88rem}
 .check-field .rich-view,.check-field>.check-text{padding:8px;line-height:1.5}
 .check-field::after{display:none}
 .check-row.done .rich-view{text-decoration:line-through}
-.note-list-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px}
+.note-list-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:start;gap:6px}
 .note-copy{display:grid;place-items:center;width:44px;height:44px;padding:0}
 .note-copy svg{width:20px;height:20px}
+.note-delete{color:#a62424}
+.editor-sticky{position:sticky;top:0;z-index:1;background:#fffef9;padding-block:1px 4px;border-bottom:1px solid var(--line)}
+@media(max-width:650px){.editor-sticky{top:var(--mobile-header-height,0px)}}
+.size-tool{position:relative;cursor:pointer}
+#fontSize{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font:inherit}
+.size-tool:focus-within{outline:2px solid #896005;outline-offset:2px}
+.size-tool:hover{background:#fff0c1}
+.rich-wrap.is-sized:has(>.rich-input:focus)>.rich-view{visibility:hidden}
+.rich-wrap.is-sized>.rich-input:focus{color:#29241a!important}
+
 .copy-feedback{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .row-actions{display:none;flex:none;gap:3px}
 .row-actions.is-open{display:flex}
+.editor-tool{display:grid;place-items:center;width:40px;height:40px;padding:0}
+.editor-tool svg{width:21px;height:21px}
+.editor-tool[aria-pressed=true]{background:#ffda71;border-color:#a8770d}
+.editor-tool:disabled{opacity:.45;cursor:default}
+@media (hover:none), (pointer:coarse){
+  .check-row[data-check]{position:relative;overflow:hidden}
+  .check-row[data-check]>.row-actions{position:absolute;inset-inline-end:0;inset-block-start:0}
+  .check-row[data-check]>.row-actions:not(.is-open){visibility:hidden}
+  .check-row[data-check]>.handle,.check-row[data-check]>.check-hit,.check-row[data-check]>.check-field{
+    position:relative;transform:translateX(var(--swipe-x,0px));transition:transform .16s ease-out
+  }
+  .check-row[data-check]:has(.row-actions.is-open){--swipe-x:-76px}
+  .check-row[data-check].swiping>.handle,.check-row[data-check].swiping>.check-hit,.check-row[data-check].swiping>.check-field{transition:none}
+}
 .row-action{display:grid;place-items:center;width:34px;height:34px;padding:0}
 .row-action svg{width:19px;height:19px}
 .row-action[data-action=delete]{color:#a62424}
@@ -81,7 +105,7 @@ small{font-size:.88rem}
 
 .list-controls{display:grid;gap:9px;margin:10px 0}
 .list-sort{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#655a46}
-.list-sort select,#writingMode{max-width:100%;min-height:40px;padding:5px 8px;font:inherit;color:#29241a;border:1px solid var(--line);border-radius:10px;background:#fffdf7}
+.list-sort select{max-width:100%;min-height:40px;padding:5px 8px;font:inherit;color:#29241a;border:1px solid var(--line);border-radius:10px;background:#fffdf7}
 .tag-filters{display:flex;flex-wrap:wrap;gap:6px}
 .tag-filters button{padding:5px 9px;max-width:100%;overflow-wrap:anywhere}
 .tag-filters button[aria-pressed=true]{background:#ffe7a5;border-color:#d7a331;font-weight:700}
@@ -89,7 +113,7 @@ small{font-size:.88rem}
 </style>
 </head>
 <body><main>
-<header><button class="mobile-back" id="mobileBack" type="button">‹ 備忘錄</button><h1>隨手備忘錄</h1><button class="primary" id="add" type="button">＋ 新增備忘錄</button></header>
+<header id="appHeader"><button class="mobile-back" id="mobileBack" type="button">‹ 備忘錄</button><h1>隨手備忘錄</h1><button class="primary" id="add" type="button">＋ 新增備忘錄</button></header>
 <button id="googleSignIn" type="button" disabled>使用 Google 登入</button>
 <button id="googleSignOut" type="button" hidden>登出</button>
 <p id="syncState" class="muted" role="status"></p>
@@ -97,9 +121,9 @@ small{font-size:.88rem}
 <aside aria-label="備忘錄清單"><p id="listCopyStatus" class="copy-feedback" role="status"></p><input id="search" class="search" type="search" placeholder="搜尋文字或 #標籤" aria-label="搜尋備忘錄"><div class="list-controls"><label class="list-sort">排序<select id="noteSort"><option value="updated">修改日期（最新優先）</option><option value="title">名稱（由小到大）</option></select></label><div id="tagFilters" class="tag-filters" role="group" aria-label="標籤篩選" hidden></div></div><div id="list"></div></aside>
 <section class="paper" aria-label="編輯備忘錄">
 <div id="editor" hidden>
-<div class="tools"><button class="back" id="back" type="button">‹ 清單</button><button id="pin" type="button">置頂</button><button id="remove" type="button">刪除</button><small id="updated"></small></div>
+<div class="editor-sticky"><div class="tools"><button class="back" id="back" type="button">‹ 清單</button><button id="pin" type="button">置頂</button><button id="remove" type="button">刪除</button><small id="updated"></small></div>
 <input id="title" class="title" aria-label="標題" placeholder="標題">
-<div class="check-options" id="formatTools"><button data-style="bold"><strong>粗體</strong></button><button data-style="red">紅色</button><button data-style="blue">藍色</button><button data-style="black">黑色</button><button id="copyNote" type="button">整篇複製</button></div><div class="check-options"><select id="writingMode" aria-label="輸入模式"><option value="note">備忘錄模式</option><option value="checklist">清單模式</option></select><button id="outdent" type="button" hidden>減少縮排</button><button id="indent" type="button" hidden>增加縮排</button><label><input type="checkbox" id="sortChecked">已完成移到底部</label></div><div id="rows" hidden></div><textarea id="body" class="body" aria-label="備忘錄內容" placeholder="寫下你的備忘錄…"></textarea></div>
+<div class="check-options" id="formatTools"><button data-style="bold"><strong>粗體</strong></button><button data-style="red">紅色</button><button data-style="blue">藍色</button><button data-style="black">黑色</button><span class="editor-tool size-tool" title="字體大小"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 18 5-12 5 12m-8-4h6m3 4 4-9 4 9m-6.7-3h5.4"/></svg><select id="fontSize" aria-label="字體大小"><option value="" selected disabled>字體大小</option><option value="1">小</option><option value="0">標準</option><option value="2">大</option><option value="3">特大</option></select></span><button class="editor-tool" id="copyNote" type="button" title="整篇複製" aria-label="整篇複製"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 5a1 1 0 0 0-1-1H6a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1"/></svg></button></div><div class="check-options"><button class="editor-tool" id="writingMode" type="button" title="備忘錄／清單模式" aria-label="備忘錄／清單模式" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg></button><button class="editor-tool" id="outdent" type="button" title="減少縮排" aria-label="減少縮排" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h12M9 12h12M9 19h12M6 9l-3 3 3 3"/></svg></button><button class="editor-tool" id="indent" type="button" title="增加縮排" aria-label="增加縮排" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h12M9 12h12M9 19h12M3 9l3 3-3 3"/></svg></button><label><input type="checkbox" id="sortChecked">已完成移到底部</label></div></div><div id="rows" hidden></div><textarea id="body" class="body" aria-label="備忘錄內容" placeholder="寫下你的備忘錄…"></textarea></div>
 <p class="muted" id="empty">選取一則備忘錄，或新增一則。</p>
 </section></div>
 <p id="status" role="status"></p>
@@ -114,26 +138,56 @@ const key = "paul-personal-notes-v1";
 const element = id => document.getElementById(id);
 const date = new Intl.DateTimeFormat("zh-TW", {dateStyle:"medium", timeStyle:"short"});
 const status = element("status");
+const header = element("appHeader");
+new ResizeObserver(() => {
+  document.documentElement.style.setProperty("--mobile-header-height",header.getBoundingClientRect().height+"px");
+}).observe(header);
+const fontSizes = ["","0.85em","1.25em","1.55em"];
 let selected = null;
 let listScroll = 0;
 const mobileLayout = matchMedia("(max-width: 650px)");
 let notes = [];
 
+function splitRows(body, rowLengths) {
+  if (rowLengths === undefined) return body.split("\n");
+  if (!Array.isArray(rowLengths) || !rowLengths.length) throw new Error("無效的備忘錄列長度");
+  let offset = 0;
+  const rows = rowLengths.map((length,index) => {
+    const end = offset + length;
+    const last = index === rowLengths.length - 1;
+    if (!Number.isSafeInteger(length) || length < 0 ||
+        (last ? end !== body.length : body[end] !== "\n")) throw new Error("無效的備忘錄列長度");
+    const text = body.slice(offset,end);
+    offset = end + 1;
+    return text;
+  });
+  return rows;
+}
+
+function rowContent(rows, checks) {
+  const body = rows.map(row => row.text).join("\n");
+  if (!rows.some(row => row.text.includes("\n"))) return {body,rowLengths:undefined,formats:formatsOf(rows)};
+  if (checks) return {body,rowLengths:rows.map(row => row.text.length),formats:formatsOf(rows)};
+  const lines = body.split("\n").map(text => ({text}));
+  unpackCodes(lines,bodyCodes(rows));
+  return {body,rowLengths:undefined,formats:formatsOf(lines)};
+}
+
 function parse(text) {
   const entries = JSON.parse(text);
   if (!Array.isArray(entries)) throw new Error("格式不符");
   const ids = new Set();
-  return entries.map(({id,title,body,pinned,updated,checks,sortChecked,formats}) => {
+  return entries.map(({id,title,body,pinned,updated,checks,sortChecked,formats,rowLengths}) => {
     if (typeof id !== "string" || !id || ids.has(id) || typeof title !== "string" ||
         typeof body !== "string" || typeof pinned !== "boolean" ||
         !Number.isFinite(updated) || Math.abs(updated) > 8640000000000000) throw new Error("格式不符");
     ids.add(id);
-    const lines = body.split("\n");
+    const lines = splitRows(body,checks ? rowLengths : undefined);
     if (checks !== undefined && (!Array.isArray(checks) || checks.length !== lines.length ||
       !checks.every((item,index) => item === null || (item && typeof item.done === "boolean" &&
         Number.isInteger(item.depth) && item.depth >= 0 && item.depth <= 4 &&
         item.depth <= (checks[index - 1] ? checks[index - 1].depth + 1 : 0))))) throw new Error("格式不符");
-    return {id,title,body,pinned,updated,checks,formats:cleanFormats(lines,formats),sortChecked:sortChecked === true};
+    return {id,title,body,pinned,updated,checks,rowLengths:checks ? rowLengths : undefined,formats:cleanFormats(lines,formats),sortChecked:sortChecked === true};
   });
 }
 
@@ -143,7 +197,7 @@ function cleanFormats(lines, formats) {
   return formatsOf(lines.map((text,i) => {
     const format = formats[i];
     return {format:Array.isArray(format) && format.length === text.length &&
-      format.every(code => Number.isInteger(code) && code >= 0 && code <= 5) ? format : null};
+      format.every(code => Number.isInteger(code) && code >= 0 && code < fontSizes.length*8 && (code & 7) <= 5) ? format : null};
   }));
 }
 function formatsOf(rows) {
@@ -173,6 +227,7 @@ function paint(field,text,codes) {
   const view = field.parentElement.firstElementChild;
   view.replaceChildren();
   paintText(view,text,codes);
+  field.parentElement.classList.toggle("is-sized",Boolean(codes?.some(code => code >> 3)));
 }
 function paintText(view,text,codes) {
   for (let start=0; start<text.length;) {
@@ -182,6 +237,7 @@ function paintText(view,text,codes) {
     const span=document.createElement(code & 1 ? "b" : "span");
     if (code & 2) span.style.color="#ab2424";
     if (code & 4) span.style.color="#154da0";
+    if (code >> 3) span.style.fontSize=fontSizes[code >> 3];
     span.textContent=text.slice(start,end);
     view.append(span);
     start=end;
@@ -204,7 +260,9 @@ function paintBody(note) {
   const view = body.parentElement.firstElementChild;
   view.removeAttribute("aria-hidden");
   view.replaceChildren();
-  getRows(note).forEach((row,index) => {
+  const rows=getRows(note);
+  body.parentElement.classList.toggle("is-sized",rows.some(row => row.format?.some(code => code >> 3)));
+  rows.forEach((row,index) => {
     const line = document.createElement("div");
     line.className = "body-line";
     const text = document.createElement("span");
@@ -240,14 +298,23 @@ function setupFormatting() {
     if (event.target.matches("textarea,#title")) lastField=event.target;
   });
   toolbar.onpointerdown=event=>{if(event.target.closest("button")) event.preventDefault();};
+  const sizeSelect=element("fontSize");
+  sizeSelect.onchange=()=>{
+    const size=Number(sizeSelect.value);
+    sizeSelect.value="";
+    formatSelection("size",size);
+  };
   toolbar.onclick=async event=>{
     const button=event.target.closest("button");
     if (!button) return;
-    const note=currentNote();
     if (button.id === "copyNote") {
-      await copyText(note.body,status);
+      if (await copyText(currentNote().body,status)) alert("備忘錄內容已複製");
       return;
     }
+    formatSelection(button.dataset.style);
+  };
+  function formatSelection(style,size) {
+    const note=currentNote();
     const field=lastField?.isConnected && lastField.getClientRects().length ? lastField :
       note.checks ? element("rows").querySelectorAll("textarea")[activeRow] : body;
     if (!field) return;
@@ -259,11 +326,11 @@ function setupFormatting() {
     const rows=getRows(note);
     const index=field===body ? -1 : Number(field.closest(".check-row").dataset.row);
     const codes=index<0 ? bodyCodes(rows) : [...rowCodes(rows[index])];
-    const style=button.dataset.style;
     const bold=codes.slice(start,end).some((code,i)=>field.value[start+i]!=="\n" && !(code & 1));
     for (let i=start;i<end;i++) {
-      codes[i]=style==="bold" ? ((codes[i]&6)|Number(bold)) :
-        (codes[i]&1)|(style==="red" ? 2 : style==="blue" ? 4 : 0);
+      if (style === "size") codes[i]=(codes[i]&7)|(size<<3);
+      else if (style === "bold") codes[i]=(codes[i]&~1)|Number(bold);
+      else codes[i]=(codes[i]&~6)|(style==="red" ? 2 : style==="blue" ? 4 : 0);
     }
     if(index<0) unpackCodes(rows,codes);
     else rows[index].format=codes;
@@ -271,9 +338,10 @@ function setupFormatting() {
       if (field === body) paintBody(currentNote());
       else paint(field,field.value,codes);
     }
-    field.focus();
     field.setSelectionRange(start,end);
-  };
+    if (style === "size") field.blur();
+    else field.focus({preventScroll:true});
+  }
 }
 function rowActions(index,hasCheck) {
   const actions = document.createElement("div");
@@ -319,24 +387,43 @@ function setupSwipe(surface,findActions) {
     event.stopPropagation();
     suppressClick = false;
   },true);
+  const followsSwipe = surface.matches(".check-row[data-check]");
   surface.onpointerdown = event => {
     suppressClick = false;
     if (event.pointerType !== "touch" || event.target.closest("button,.check-hit")) return;
     const actions = findActions(event);
-    element("editor").querySelector(".row-actions.is-open")?.classList.remove("is-open");
-    swipe = actions && {id:event.pointerId,x:event.clientX,y:event.clientY,actions};
+    const openActions = element("editor").querySelector(".row-actions.is-open");
+    const startedOpen = followsSwipe && !!actions && actions === openActions;
+    if (!startedOpen) openActions?.classList.remove("is-open");
+    swipe = actions && {id:event.pointerId,x:event.clientX,y:event.clientY,actions,startedOpen};
+  };
+  const clearOffset = () => {
+    surface.classList.remove("swiping");
+    surface.style.removeProperty("--swipe-x");
+  };
+  surface.onpointermove = event => {
+    if (!followsSwipe || swipe?.id !== event.pointerId) return;
+    const dx = event.clientX-swipe.x;
+    const dy = event.clientY-swipe.y;
+    if (Math.abs(dx)<8 || Math.abs(dx)<Math.abs(dy)*1.5) {
+      clearOffset();
+      return;
+    }
+    surface.classList.add("swiping");
+    surface.style.setProperty("--swipe-x",Math.max(-76,Math.min(0,dx-(swipe.startedOpen ? 76 : 0)))+"px");
   };
   surface.onpointerup = event => {
     if (swipe?.id !== event.pointerId) return;
     const {x,y,actions} = swipe;
     swipe = null;
+    clearOffset();
     const dx = event.clientX-x;
     const dy = event.clientY-y;
     if (Math.abs(dx)<45 || Math.abs(dx)<Math.abs(dy)*1.5) return;
     suppressClick = true;
     actions.classList.toggle("is-open",actions.dataset.direction === (dx<0 ? "left" : "right"));
   };
-  surface.onpointercancel = () => { swipe = null; };
+  surface.onpointercancel = () => { swipe = null; clearOffset(); };
 }
 
 
@@ -460,7 +547,20 @@ function renderList() {
       const copyIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 5a1 1 0 0 0-1-1H6a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1"/></svg>';
       copy.innerHTML = copyIcon;
       copy.onclick = () => duplicateNote(note);
-      row.append(button,copy);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "note-copy note-delete";
+      remove.title = "刪除備忘錄";
+      remove.setAttribute("aria-label","刪除「"+noteName(note)+"」");
+      remove.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v6m4-6v6"/></svg>';
+      remove.onclick = () => {
+        const index = Array.from(list.querySelectorAll(".note")).indexOf(button);
+        if (deleteNote(note.id)) {
+          const visible = list.querySelectorAll(".note");
+          (visible[Math.min(index,visible.length-1)] ?? element("search")).focus({preventScroll:true});
+        }
+      };
+      row.append(button,copy,remove);
       list.append(row);
     }
   }
@@ -475,7 +575,7 @@ function renderList() {
 function openNote(id) {
   activeRow = 0;
   const wasEditing = selected !== null;
-  if (id !== selected) element("writingMode").value = "note";
+  if (id !== selected) setWritingMode(false);
   if (mobileLayout.matches && !wasEditing && id !== null) listScroll = window.scrollY;
   selected = id;
   const note = notes.find(item => item.id === id);
@@ -522,16 +622,21 @@ element("pin").onclick = () => {
   update({pinned:!notes.find(note => note.id === selected).pinned});
   element("pin").textContent = notes.find(note => note.id === selected).pinned ? "取消置頂" : "置頂";
 };
+function deleteNote(id) {
+  const note = notes.find(item => item.id === id);
+  if (!note || !confirm("確定刪除「"+noteName(note)+"」？")) return false;
+  if (!save(notes.filter(item => item.id !== id))) return false;
+  if (id === selected) openNote(null);
+  else renderList();
+  return true;
+}
 element("remove").onclick = () => {
-  if (confirm("確定刪除這則備忘錄？") && save(notes.filter(note => note.id !== selected))) {
-    openNote(null);
-    element("add").focus();
-  }
+  if (deleteNote(selected)) element("add").focus();
 };
 let activeRow = 0;
 let dragging = null;
 const currentNote = () => notes.find(note => note.id === selected);
-const getRows = note => note.body.split("\n").map((text,index) => ({text,check:note.checks?.[index] ?? null,format:note.formats?.[index] ?? null}));
+const getRows = note => splitRows(note.body,note.rowLengths).map((text,index) => ({text,check:note.checks?.[index] ?? null,format:note.formats?.[index] ?? null}));
 const rowDepth = row => row?.check?.depth ?? 0;
 const endOfBranch = (rows,index) => {
   let end = index + 1;
@@ -573,10 +678,10 @@ function applyRows(rows,index=activeRow,caret,auto=currentNote().sortChecked,sor
     rows = sortRows(rows);
     index = rows.indexOf(anchor);
   }
-  const body = rows.map(row => row.text).join("\n");
   const checks = rows.some(row => row.check) ? rows.map(row => row.check) : undefined;
-  if (!update({body,checks,formats:formatsOf(rows),sortChecked:auto})) return;
-  element("body").value = body;
+  const content = rowContent(rows,checks);
+  if (!update({...content,checks,sortChecked:auto})) return;
+  element("body").value = content.body;
   activeRow = Math.max(0,Math.min(index,rows.length-1));
   renderRows(currentNote());
   if (caret === undefined) return;
@@ -631,8 +736,8 @@ function renderRows(note) {
   paintBody(note);
 
   element("sortChecked").checked = note.sortChecked;
-  element("indent").hidden = !note.checks;
-  element("outdent").hidden = !note.checks;
+  element("indent").disabled = !note.checks;
+  element("outdent").disabled = !note.checks;
   if (!note.checks) return;
 
   getRows(note).forEach((row,index) => {
@@ -706,38 +811,34 @@ function renderRows(note) {
 
     const fieldBox = document.createElement("div");
     fieldBox.className = "check-field";
-    fieldBox.dataset.text = row.text;
     const field = document.createElement("textarea");
     field.rows = 1;
     field.className = "check-text";
     field.value = row.text;
     field.placeholder = row.check ? "清單項目" : "備忘錄文字";
     field.setAttribute("aria-label",field.placeholder+" "+(index+1));
-    field.onfocus = () => { activeRow = index; };
+    wrapper.addEventListener("focusin", () => { activeRow = index; });
     field.oninput = () => {
       const rows = getRows(currentNote());
-      field.value = field.value.replace(/\n/g," ");
-      fieldBox.dataset.text = field.value;
       rows[index].format = editCodes(rows[index].text,rowCodes(rows[index]),field.value,field.selectionStart);
       rows[index].text = field.value;
       paint(field,field.value,rows[index].format);
-      if (update({body:rows.map(item => item.text).join("\n"),formats:formatsOf(rows)})) {
+      if (update(rowContent(rows,currentNote().checks))) {
         element("body").value = currentNote().body;
         wrapper.querySelector(".circle")?.setAttribute("aria-label", "完成 "+field.value);
       }
     };
     field.onpaste = event => {
       const content = event.clipboardData.getData("text").replace(/\r\n?/g,"\n");
-      if (!content.includes("\n")) return;
+      if (!isChecklistMode() || !content.includes("\n")) return;
       event.preventDefault();
       const rows = getRows(currentNote());
       const prefix = field.value.slice(0,field.selectionStart);
       const suffix = field.value.slice(field.selectionEnd);
       const parts = content.split("\n");
-        const checklistMode = element("writingMode").value === "checklist";
       const pasted = parts.map((text,i) => ({
         text,
-        check:i === 0 ? row.check : checklistMode ? {done:false,depth:rowDepth(row)} : null
+        check:i === 0 ? row.check : {done:false,depth:rowDepth(row)}
       }));
       pasted[0].text = prefix+pasted[0].text;
       pasted.at(-1).text += suffix;
@@ -749,10 +850,9 @@ function renderRows(note) {
     };
     const insertLine = () => {
       const rows = getRows(currentNote());
-      const checklistMode = element("writingMode").value === "checklist";
-      if (checklistMode && !field.value && row.check) {
+      if (!field.value && row.check) {
         rows[index].check = null;
-        element("writingMode").value = "note";
+        setWritingMode(false);
         applyRows(rows,index,0);
         return;
       }
@@ -764,12 +864,12 @@ function renderRows(note) {
       rows.splice(insertAt,0,{
         text:field.value.slice(selectionEnd),
         format:codes.slice(selectionEnd),
-        check:checklistMode ? {done:false,depth:rowDepth(row)} : null
+        check:{done:false,depth:rowDepth(row)}
       });
-      applyRows(rows,insertAt,0,undefined,checklistMode);
+      applyRows(rows,insertAt,0,undefined,true);
     };
     field.onbeforeinput = event => {
-      if (event.isComposing || !event.cancelable ||
+      if (!isChecklistMode() || event.isComposing || !event.cancelable ||
         !["insertLineBreak","insertParagraph"].includes(event.inputType)) return;
       event.preventDefault();
       insertLine();
@@ -781,7 +881,7 @@ function renderRows(note) {
         event.preventDefault();
         shiftBranch(index,event.shiftKey ? -1 : 1);
         panel.querySelectorAll(".check-text")[activeRow]?.focus();
-      } else if (event.key === "Enter") {
+      } else if (event.key === "Enter" && isChecklistMode()) {
         event.preventDefault();
         insertLine();
       } else if (event.key === "Backspace" && field.selectionStart === 0 && field.selectionEnd === 0 && index > 0 && !field.value) {
@@ -800,18 +900,39 @@ function renderRows(note) {
   });
 }
 
-element("writingMode").onchange = event => {
-  if (event.target.value !== "checklist") return;
+function isChecklistMode() {
+  return element("writingMode").getAttribute("aria-pressed") === "true";
+}
+
+function setWritingMode(checklist) {
+  element("writingMode").setAttribute("aria-pressed",String(checklist));
+  element("writingMode").title = checklist ? "切換至備忘錄模式" : "切換至清單模式";
+}
+
+element("writingMode").onclick = () => {
+  const checklist = !isChecklistMode();
+  setWritingMode(checklist);
+  if (!checklist) {
+    (element("rows").querySelectorAll(".check-text")[activeRow] ?? element("body")).focus({preventScroll:true});
+    return;
+  }
   const note = currentNote();
   const rows = getRows(note);
   const body = element("body");
   const index = note.checks ? activeRow : body.value.slice(0,body.selectionStart).split("\n").length-1;
-  if (rows[index].check) return;
+  if (rows[index].check) {
+    element("rows").querySelectorAll(".check-text")[index]?.focus({preventScroll:true});
+    return;
+  }
   rows[index].check = {done:false,depth:0};
   applyRows(rows,index,rows[index].text.length);
 };
-element("indent").onclick = () => shiftBranch(activeRow,1);
-element("outdent").onclick = () => shiftBranch(activeRow,-1);
+for (const [id,delta] of [["indent",1],["outdent",-1]]) {
+  element(id).onclick = () => {
+    shiftBranch(activeRow,delta);
+    element("rows").querySelectorAll(".check-text")[activeRow]?.focus({preventScroll:true});
+  };
+}
 element("sortChecked").onchange = event => applyRows(getRows(currentNote()),activeRow,undefined,event.target.checked,true);
 
 const pending = new Map();
