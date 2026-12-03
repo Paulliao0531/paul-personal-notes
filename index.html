@@ -402,11 +402,18 @@ async function copyText(text,feedback) {
   }
 }
 
-function noteClipboardText(note) {
-  const body = getRows(note).map(({text,check}) => check
-    ? "  ".repeat(check.depth) + (check.done ? "☑ " : "☐ ") + text
-    : text).join("\n");
-  return note.title ? note.title + (body ? "\n\n" + body : "") : body;
+function newNoteId() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,"0")).join("");
+}
+
+function duplicateNote(note) {
+  const copy = structuredClone(note);
+  copy.id = newNoteId();
+  copy.title = noteName(note) + " (copy)";
+  copy.updated = Math.max(Date.now(),note.updated+1);
+  if (!save([...notes,copy])) return;
+  renderList();
+  element("listCopyStatus").textContent = '已建立「'+copy.title+'」。';
 }
 
 function renderList() {
@@ -448,21 +455,11 @@ function renderList() {
       const copy = document.createElement("button");
       copy.type = "button";
       copy.className = "note-copy";
-      copy.title = "複製整份備忘錄";
+      copy.title = "建立備忘錄副本";
       copy.setAttribute("aria-label","複製「"+noteName(note)+"」");
       const copyIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 5a1 1 0 0 0-1-1H6a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1"/></svg>';
       copy.innerHTML = copyIcon;
-      let resetIcon;
-      copy.onclick = async () => {
-        const copied = await copyText(noteClipboardText(note),element("listCopyStatus"));
-        copy.textContent = copied ? "✓" : "!";
-        copy.title = copied ? "已複製" : "複製失敗，請確認剪貼簿權限";
-        clearTimeout(resetIcon);
-        resetIcon = setTimeout(()=>{
-          copy.innerHTML = copyIcon;
-          copy.title = "複製整份備忘錄";
-        },1800);
-      };
+      copy.onclick = () => duplicateNote(note);
       row.append(button,copy);
       list.append(row);
     }
@@ -478,6 +475,7 @@ function renderList() {
 function openNote(id) {
   activeRow = 0;
   const wasEditing = selected !== null;
+  if (id !== selected) element("writingMode").value = "note";
   if (mobileLayout.matches && !wasEditing && id !== null) listScroll = window.scrollY;
   selected = id;
   const note = notes.find(item => item.id === id);
@@ -485,7 +483,7 @@ function openNote(id) {
   document.querySelector("main").toggleAttribute("data-editing", Boolean(note));
   element("editor").hidden = !note;
   status.textContent = "";
-  element("writingMode").value = note?.checks?.every(Boolean) ? "checklist" : "note";
+
   element("empty").hidden = Boolean(note);
   if (note) {
     element("title").value = note.title;
@@ -507,7 +505,7 @@ function update(changes) {
   return true;
 }
 element("add").onclick = () => {
-  const note = {id:Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,"0")).join(""),title:"",body:"",pinned:false,updated:Date.now()};
+  const note = {id:newNoteId(),title:"",body:"",pinned:false,updated:Date.now()};
   if (!save([...notes,note])) return;
   element("search").value = "";
   selectedTag = "";
@@ -752,7 +750,7 @@ function renderRows(note) {
     const insertLine = () => {
       const rows = getRows(currentNote());
       const checklistMode = element("writingMode").value === "checklist";
-      if (!field.value && row.check) {
+      if (checklistMode && !field.value && row.check) {
         rows[index].check = null;
         element("writingMode").value = "note";
         applyRows(rows,index,0);
