@@ -59,7 +59,18 @@ small{font-size:.88rem}
 .check-field .rich-view,.check-field>.check-text{padding:8px;line-height:1.5}
 .check-field::after{display:none}
 .check-row.done .rich-view{text-decoration:line-through}
-.swipe-delete{order:-1;align-self:center;background:#a62424;color:white;padding-inline:8px}
+.row-actions{display:none;flex:none;gap:3px}
+.row-actions.is-open{display:flex}
+.row-action{display:grid;place-items:center;width:34px;height:34px;padding:0}
+.row-action svg{width:19px;height:19px}
+.row-action[data-action=delete]{color:#a62424}
+.body-wrap,.body-line{position:relative}
+.body-wrap .body,.body-wrap .rich-view{padding-inline-end:38px;touch-action:pan-y}
+.body-line .row-actions{position:absolute;top:0;right:-38px;pointer-events:auto;z-index:1}
+@media (any-hover:hover) and (any-pointer:fine){.body-line .row-action{height:26px}}
+@media (any-hover:hover) and (any-pointer:fine){
+  .row-actions{display:flex}
+}
 @media(max-width:650px){header h1{font-size:1.23rem}.title{font-size:1.6rem}.check-field .rich-view,.check-field>.check-text{padding-block:11px}}
 
 
@@ -157,6 +168,9 @@ function attachPreview(field,wrapper) {
 function paint(field,text,codes) {
   const view = field.parentElement.firstElementChild;
   view.replaceChildren();
+  paintText(view,text,codes);
+}
+function paintText(view,text,codes) {
   for (let start=0; start<text.length;) {
     const code = codes?.[start] ?? 0;
     let end=start+1;
@@ -181,13 +195,20 @@ function unpackCodes(rows,codes) {
   }
 }
 function paintBody(note) {
-  paint(element("body"),note.body,bodyCodes(getRows(note)));
-}
-function checklistLabel() {
-  const note=currentNote();
-  const field=element("body");
-  const index=note.checks ? activeRow : field.value.slice(0,field.selectionStart).split("\n").length-1;
-  element("checklist").textContent=note.checks?.[index] ? "移除圓框" : "加上圓框";
+  const body = element("body");
+  if (note.checks) return;
+  const view = body.parentElement.firstElementChild;
+  view.removeAttribute("aria-hidden");
+  view.replaceChildren();
+  getRows(note).forEach((row,index) => {
+    const line = document.createElement("div");
+    line.className = "body-line";
+    const text = document.createElement("span");
+    text.setAttribute("aria-hidden","true");
+    paintText(text,row.text,row.format);
+    line.append(text,rowActions(index,false));
+    view.append(line);
+  });
 }
 function setupFormatting() {
   const body=element("body");
@@ -196,6 +217,13 @@ function setupFormatting() {
   body.before(wrapper);
   wrapper.append(body);
   attachPreview(body,wrapper);
+  setupSwipe(body,event=>{
+    const lines = wrapper.querySelectorAll(".body-line");
+    return [...lines].find(line=>{
+      const bounds = line.getBoundingClientRect();
+      return event.clientY >= bounds.top && event.clientY < bounds.bottom;
+    })?.querySelector(".row-actions");
+  });
   body.oninput=()=>{
     const note=currentNote();
     const rows=body.value.split("\n").map(text=>({text}));
@@ -236,46 +264,76 @@ function setupFormatting() {
     }
     if(index<0) unpackCodes(rows,codes);
     else rows[index].format=codes;
-    if (update({formats:formatsOf(rows)})) paint(field,field.value,codes);
+    if (update({formats:formatsOf(rows)})) {
+      if (field === body) paintBody(currentNote());
+      else paint(field,field.value,codes);
+    }
     field.focus();
     field.setSelectionRange(start,end);
   };
 }
-function setupSwipe(wrapper,panel,index) {
-  const remove=document.createElement("button");
-  remove.type="button";
-  remove.className="swipe-delete";
-  remove.textContent="刪除";
-  remove.hidden=true;
-  remove.onclick=()=>{
-    const rows=getRows(currentNote());
-    rows.splice(index,1);
-    applyRows(rows.length ? rows : [{text:"",check:null}],index);
+function rowActions(index,hasCheck) {
+  const actions = document.createElement("div");
+  actions.className = "row-actions";
+  actions.dataset.direction = hasCheck ? "left" : "right";
+  const icons = {
+    delete:["刪除該項目","M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v6m4-6v6"],
+    remove:["移除圓框","M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12h8"],
+    add:["加上圓框","M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12h8m-4-4v8"]
   };
-  wrapper.append(remove);
-  let swipe;
-  wrapper.onpointerdown=event=>{
-    if(event.pointerType==="touch" && !event.target.closest("button")) {
-      swipe={id:event.pointerId,x:event.clientX,y:event.clientY};
-    }
-  };
-  wrapper.onpointerup=event=>{
-    if(swipe?.id!==event.pointerId) return;
-    const dx=event.clientX-swipe.x;
-    const dy=event.clientY-swipe.y;
-    swipe=null;
-    if(Math.abs(dx)<45 || Math.abs(dx)<Math.abs(dy)*1.5) return;
-    panel.querySelectorAll(".swipe-delete").forEach(button=>{button.hidden=true;});
-    remove.hidden=dx<0;
-    wrapper.onclick=clickevent=>{
-      if(clickevent.target!==remove) {
-        clickevent.preventDefault();
-        clickevent.stopPropagation();
+  for (const action of hasCheck ? ["delete","remove"] : ["add"]) {
+    const [label,path] = icons[action];
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "row-action";
+    button.dataset.action = action;
+    button.title = label;
+    button.setAttribute("aria-label",label);
+    button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
+    button.onclick = () => {
+      const rows = getRows(currentNote());
+      if (action === "delete") {
+        rows.splice(index,1);
+        applyRows(rows.length ? rows : [{text:"",check:null}],index);
+        return;
       }
-      wrapper.onclick=null;
+      rows[index].check = action === "add" ? {done:false,depth:0} : null;
+      applyRows(rows,index,undefined,currentNote().sortChecked,action === "add");
+      const updatedRow = element("rows").querySelectorAll(".check-row")[activeRow];
+      (updatedRow?.querySelector(".check-text") ?? element("body")).focus({preventScroll:true});
     };
+    actions.append(button);
+  }
+  return actions;
+}
+
+function setupSwipe(surface,findActions) {
+  let swipe;
+  let suppressClick = false;
+  surface.addEventListener("click",event=>{
+    if (!suppressClick || event.target.closest("button")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    suppressClick = false;
+  },true);
+  surface.onpointerdown = event => {
+    suppressClick = false;
+    if (event.pointerType !== "touch" || event.target.closest("button,.check-hit")) return;
+    const actions = findActions(event);
+    element("editor").querySelector(".row-actions.is-open")?.classList.remove("is-open");
+    swipe = actions && {id:event.pointerId,x:event.clientX,y:event.clientY,actions};
   };
-  wrapper.onpointercancel=()=>{swipe=null;};
+  surface.onpointerup = event => {
+    if (swipe?.id !== event.pointerId) return;
+    const {x,y,actions} = swipe;
+    swipe = null;
+    const dx = event.clientX-x;
+    const dy = event.clientY-y;
+    if (Math.abs(dx)<45 || Math.abs(dx)<Math.abs(dy)*1.5) return;
+    suppressClick = true;
+    actions.classList.toggle("is-open",actions.dataset.direction === (dx<0 ? "left" : "right"));
+  };
+  surface.onpointercancel = () => { swipe = null; };
 }
 
 
@@ -528,7 +586,7 @@ function renderRows(note) {
   panel.hidden = !note.checks;
   element("body").parentElement.hidden = Boolean(note.checks);
   paintBody(note);
-  checklistLabel();
+
   element("sortChecked").checked = note.sortChecked;
   element("indent").hidden = !note.checks;
   element("outdent").hidden = !note.checks;
@@ -600,7 +658,7 @@ function renderRows(note) {
       hit.className = "check-hit";
       hit.append(circle);
       wrapper.append(handle,hit);
-      setupSwipe(wrapper,panel,index);
+
     }
 
     const fieldBox = document.createElement("div");
@@ -612,7 +670,7 @@ function renderRows(note) {
     field.value = row.text;
     field.placeholder = row.check ? "清單項目" : "備忘錄文字";
     field.setAttribute("aria-label",field.placeholder+" "+(index+1));
-    field.onfocus = () => { activeRow = index; checklistLabel(); };
+    field.onfocus = () => { activeRow = index; };
     field.oninput = () => {
       const rows = getRows(currentNote());
       field.value = field.value.replace(/\n/g," ");
@@ -672,7 +730,9 @@ function renderRows(note) {
     fieldBox.append(field);
     attachPreview(field,fieldBox);
     paint(field,row.text,row.format);
-    wrapper.append(fieldBox);
+    const actions = rowActions(index,Boolean(row.check));
+    wrapper.append(fieldBox,actions);
+    setupSwipe(wrapper,()=>actions);
     panel.append(wrapper);
   });
 }
@@ -683,8 +743,7 @@ element("checklist").onclick = () => {
   const body = element("body");
   const start = note.checks ? activeRow : body.value.slice(0,body.selectionStart).split("\n").length-1;
   const end = note.checks ? start : body.value.slice(0,body.selectionEnd === body.selectionStart ? body.selectionEnd : body.selectionEnd-Number(body.value[body.selectionEnd-1]==="\n")).split("\n").length-1;
-  const remove = Boolean(rows[start].check);
-  for (let i=start; i<=end; i++) rows[i].check = remove ? null : rows[i].check ?? {done:false,depth:0};
+  for (let i=start; i<=end; i++) rows[i].check ??= {done:false,depth:0};
   applyRows(rows,start,rows[start].text.length,undefined,true);
 };
 element("indent").onclick = () => shiftBranch(activeRow,1);
@@ -819,7 +878,7 @@ window.addEventListener("DOMContentLoaded",async()=>{
   try {
     firebase.initializeApp(window.notesFirebaseConfig);
     const auth = firebase.auth();
-    await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+    await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
     signIn.onclick = async()=>{
       try { await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }
       catch { showSync("Google 登入未完成，請重試。"); }
