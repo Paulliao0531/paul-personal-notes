@@ -72,6 +72,14 @@ small{font-size:.88rem}
 .note-delete{color:#a62424}
 .note-pin[aria-pressed=true]{background:#ffe7a5;border-color:#d7a331}
 .note-pin[aria-pressed=true] svg{fill:#ffda71}
+@media(min-width:651px){
+  #list{max-height:max(12rem,calc(100dvh - 15rem));overflow-y:auto;scrollbar-gutter:stable}
+  .note-list-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;margin-bottom:8px}
+  .note-list-row>.note{margin:0;transform:none}
+  .note-list-row>.list-row-actions{position:static;visibility:visible;pointer-events:auto;transform:none}
+  .list-row-actions>.note-copy{width:36px;height:36px}
+  .note-list-row :focus-visible{outline-offset:-2px}
+}
 #editor{display:flex;min-width:0;flex-direction:column}
 html:has(#editor :is(input,textarea):focus){scroll-padding-top:var(--editor-toolbar-height,0px)}
 #editor .rich-input{scroll-margin-block:4px}
@@ -460,7 +468,7 @@ function setupSwipe(surface,findActions) {
   const followsSwipe = listRow || surface.matches(".check-row[data-check]");
   surface.onpointerdown = event => {
     suppressClick = false;
-    if (listRow ? !event.target.closest(".note") || event.button !== 0 :
+    if (listRow ? !mobileLayout.matches || !event.target.closest(".note") || event.button !== 0 :
       event.pointerType !== "touch" || event.target.closest("button,.check-hit")) return;
     const actions = findActions(event);
     const openActions = listRow ? element("list").querySelector(".list-row-actions.is-open") :
@@ -645,8 +653,8 @@ function renderList() {
       pin.onclick = () => {
         togglePin(note.id);
         const nextPin = Array.from(list.querySelectorAll(".note-pin")).find(button => button.dataset.noteId === note.id);
-        nextPin?.closest(".list-row-actions").classList.add("is-open");
-        nextPin?.focus({preventScroll:true});
+        if (mobileLayout.matches) nextPin?.closest(".list-row-actions").classList.add("is-open");
+        nextPin?.focus({preventScroll:mobileLayout.matches});
       };
       pin.dataset.noteId = note.id;
       const actions = document.createElement("div");
@@ -656,7 +664,7 @@ function renderList() {
       row.append(button,actions);
       setupSwipe(row,()=>actions);
       row.onkeydown = event => {
-        if (!["ArrowLeft","ArrowRight","Escape"].includes(event.key)) return;
+        if (!mobileLayout.matches || !["ArrowLeft","ArrowRight","Escape"].includes(event.key)) return;
         event.preventDefault();
         actions.classList.toggle("is-open",event.key === "ArrowLeft");
         if (event.key === "ArrowLeft") pin.focus();
