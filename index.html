@@ -72,17 +72,24 @@ small{font-size:.88rem}
 .note-delete{color:#a62424}
 .note-pin[aria-pressed=true]{background:#ffe7a5;border-color:#d7a331}
 .note-pin[aria-pressed=true] svg{fill:#ffda71}
-#editor{display:flex;flex-direction:column}
+#editor{display:flex;min-width:0;flex-direction:column}
 html:has(#editor :is(input,textarea):focus){scroll-padding-top:var(--editor-toolbar-height,0px)}
 #editor .rich-input{scroll-margin-block:4px}
-.editor-sticky{position:sticky;top:0;z-index:2;background:#fffef9;padding-block:1px 4px;border-bottom:1px solid var(--line)}
+main[data-editing] #appHeader{position:static}
+.editor-toolbar{position:sticky;top:var(--keyboard-viewport-top,0px);z-index:2;display:flex;align-items:center;gap:4px;min-width:0;margin-block:6px 8px;padding:3px 4px;border:1px solid #e8dec7b0;border-radius:12px;background:#fffdf5d9;backdrop-filter:blur(9px);box-shadow:0 2px 8px #53431a14}
+#formatTools{display:flex;flex:1;flex-wrap:nowrap;align-items:center;min-width:0;gap:4px;margin:0;overflow:hidden;white-space:nowrap;scrollbar-width:none}
+#formatTools::-webkit-scrollbar{display:none}
+.editor-toolbar[data-expanded] #formatTools{overflow-x:auto;touch-action:pan-x pinch-zoom}
+#formatTools>*{flex:none}
+#formatTools button,#formatTools .size-tool,.editor-toolbar #toolbarMore{min-height:44px}
+#formatTools label{font-size:.88rem;padding-inline:4px}
+#formatTools>[inert]{visibility:hidden}
+.editor-toolbar #toolbarMore{flex:none;padding:0;font-size:1.3rem;line-height:1}
+.editor-toolbar #toolbarMore:focus-visible{outline-offset:-2px}
 .editor-content{min-height:max(340px,calc(100svh - var(--editor-toolbar-height,0px)))}
 #googleSignOut{margin-inline-start:auto;flex:none}
 @media(max-width:650px){
-  #appHeader{top:var(--keyboard-viewport-top,0px)}
-  .editor-sticky{top:calc(var(--keyboard-viewport-top,0px) + var(--mobile-header-height,0px))}
-  html:has(#editor :is(input,textarea):focus){scroll-padding-top:calc(var(--mobile-header-height,0px) + var(--editor-toolbar-height,0px))}
-  .editor-content{min-height:max(340px,calc(100svh - var(--mobile-header-height,0px) - var(--editor-toolbar-height,0px)))}
+  #appHeader{top:0}
   html:has(main[data-editing]),body:has(main[data-editing]){overscroll-behavior-x:none}
   main[data-editing],main[data-editing] .paper,#editor{touch-action:pan-y pinch-zoom}
   #editor .check-row,#editor .rich-input{touch-action:pan-y pinch-zoom}
@@ -145,9 +152,9 @@ html:has(#editor :is(input,textarea):focus){scroll-padding-top:var(--editor-tool
 <aside aria-label="備忘錄清單"><p id="listCopyStatus" class="copy-feedback" role="status"></p><input id="search" class="search" type="search" placeholder="搜尋文字或 #標籤" aria-label="搜尋備忘錄"><div class="list-controls"><label class="list-sort">排序<select id="noteSort"><option value="updated">修改日期（最新優先）</option><option value="title">名稱（由小到大）</option></select></label><div id="tagFilters" class="tag-filters" role="group" aria-label="標籤篩選" hidden></div></div><div id="list"></div></aside>
 <section class="paper" aria-label="編輯備忘錄">
 <div id="editor" hidden>
-<div class="editor-sticky"><div class="tools"><button class="back" id="back" type="button">‹ 清單</button><small id="updated"></small></div>
+<div class="tools"><button class="back" id="back" type="button">‹ 清單</button><small id="updated"></small></div>
 <input id="title" class="title" aria-label="標題" placeholder="標題">
-<div class="check-options" id="formatTools"><button data-style="bold"><strong>粗體</strong></button><button data-style="red">紅色</button><button data-style="blue">藍色</button><button data-style="black">黑色</button><span class="editor-tool size-tool" title="字體大小"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 18 5-12 5 12m-8-4h6m3 4 4-9 4 9m-6.7-3h5.4"/></svg><select id="fontSize" aria-label="字體大小"><option value="" selected disabled>字體大小</option><option value="1">小</option><option value="0">標準</option><option value="2">大</option><option value="3">特大</option></select></span><button class="editor-tool" id="copyNote" type="button" title="整篇複製" aria-label="整篇複製"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 5a1 1 0 0 0-1-1H6a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1"/></svg></button></div><div class="check-options"><button class="editor-tool" id="writingMode" type="button" title="備忘錄／清單模式" aria-label="備忘錄／清單模式" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg></button><button class="editor-tool" id="outdent" type="button" title="減少縮排" aria-label="減少縮排" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h12M9 12h12M9 19h12M6 9l-3 3 3 3"/></svg></button><button class="editor-tool" id="indent" type="button" title="增加縮排" aria-label="增加縮排" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h12M9 12h12M9 19h12M3 9l3 3-3 3"/></svg></button><label><input type="checkbox" id="sortChecked">已完成移到底部</label></div></div><div class="editor-content"><div id="rows" hidden></div><textarea id="body" class="body" aria-label="備忘錄內容" placeholder="寫下你的備忘錄…"></textarea></div></div>
+<div class="editor-toolbar" aria-label="編輯工具列"><div class="check-options" id="formatTools"><button data-style="bold"><strong>粗體</strong></button><button data-style="red">紅色</button><button data-style="blue">藍色</button><button data-style="black">黑色</button><span class="editor-tool size-tool" title="字體大小"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 18 5-12 5 12m-8-4h6m3 4 4-9 4 9m-6.7-3h5.4"/></svg><select id="fontSize" aria-label="字體大小"><option value="" selected disabled>字體大小</option><option value="1">小</option><option value="0">標準</option><option value="2">大</option><option value="3">特大</option></select></span><button class="editor-tool" id="copyNote" type="button" title="整篇複製" aria-label="整篇複製"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 5a1 1 0 0 0-1-1H6a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1"/></svg></button><button class="editor-tool" id="writingMode" type="button" title="備忘錄／清單模式" aria-label="備忘錄／清單模式" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg></button><button class="editor-tool" id="outdent" type="button" title="減少縮排" aria-label="減少縮排" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h12M9 12h12M9 19h12M6 9l-3 3 3 3"/></svg></button><button class="editor-tool" id="indent" type="button" title="增加縮排" aria-label="增加縮排" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h12M9 12h12M9 19h12M3 9l3 3-3 3"/></svg></button><label><input type="checkbox" id="sortChecked">已完成移到底部</label></div><button class="editor-tool" id="toolbarMore" type="button" aria-label="更多編輯工具" aria-controls="formatTools" aria-expanded="false" hidden>⋯</button></div><div class="editor-content"><div id="rows" hidden></div><textarea id="body" class="body" aria-label="備忘錄內容" placeholder="寫下你的備忘錄…"></textarea></div></div>
 <p class="muted" id="empty">選取一則備忘錄，或新增一則。</p>
 </section></div>
 <p id="status" role="status"></p>
@@ -162,14 +169,39 @@ const key = "paul-personal-notes-v1";
 const element = id => document.getElementById(id);
 const date = new Intl.DateTimeFormat("zh-TW", {dateStyle:"medium", timeStyle:"short"});
 const status = element("status");
-const header = element("appHeader");
-new ResizeObserver(() => {
-  document.documentElement.style.setProperty("--mobile-header-height",header.getBoundingClientRect().height+"px");
-}).observe(header);
-const editorToolbar = document.querySelector(".editor-sticky");
-new ResizeObserver(() => {
+const editorToolbar = document.querySelector(".editor-toolbar");
+const toolbarTrack = element("formatTools");
+const toolbarMore = element("toolbarMore");
+
+function updateToolbar() {
+  const available = editorToolbar.clientWidth - 8;
+  if (available <= 0) return;
+  const needsMore = toolbarTrack.scrollWidth > available;
+  toolbarMore.hidden = !needsMore;
+  if (!needsMore) editorToolbar.removeAttribute("data-expanded");
+  const expanded = editorToolbar.hasAttribute("data-expanded");
+  toolbarMore.setAttribute("aria-expanded",String(expanded));
+  if (!expanded) toolbarTrack.scrollLeft = 0;
+  const rightEdge = toolbarTrack.getBoundingClientRect().right;
+  for (const control of toolbarTrack.children) {
+    control.inert = !expanded && control.getBoundingClientRect().right > rightEdge + 1;
+  }
   document.documentElement.style.setProperty("--editor-toolbar-height",editorToolbar.getBoundingClientRect().height+"px");
-}).observe(editorToolbar);
+}
+toolbarMore.onclick = () => {
+  const firstHidden = toolbarTrack.querySelector("[inert]");
+  editorToolbar.toggleAttribute("data-expanded");
+  updateToolbar();
+  if (firstHidden && editorToolbar.hasAttribute("data-expanded")) {
+    toolbarTrack.scrollTo({left:firstHidden.offsetLeft-toolbarTrack.offsetLeft,behavior:"smooth"});
+  }
+};
+toolbarTrack.addEventListener("wheel",event=>{
+  if (!editorToolbar.hasAttribute("data-expanded") || event.deltaX || !event.deltaY) return;
+  event.preventDefault();
+  toolbarTrack.scrollLeft += event.deltaY;
+},{passive:false});
+new ResizeObserver(updateToolbar).observe(editorToolbar);
 if (window.visualViewport) {
   const updateViewportTop = () => {
     document.documentElement.style.setProperty("--keyboard-viewport-top",Math.max(0,window.visualViewport.offsetTop)+"px");
@@ -342,7 +374,7 @@ function setupFormatting() {
     formatSelection("size",size);
   };
   toolbar.onclick=async event=>{
-    const button=event.target.closest("button");
+    const button=event.target.closest("[data-style],#copyNote");
     if (!button) return;
     if (button.id === "copyNote") {
       if (await copyText(currentNote().body,status)) alert("備忘錄內容已複製");
@@ -690,7 +722,7 @@ let blockSwipeClick = false;
 function canStartBackSwipe(event) {
   return selected !== null && mobileLayout.matches &&
     event.target.closest("main[data-editing] :is(.paper,#appHeader)") &&
-    !event.target.closest("button,select,label");
+    !event.target.closest("button,select,label,.editor-toolbar");
 }
 
 function advanceBackSwipe(gesture,point,event) {
