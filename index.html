@@ -99,6 +99,8 @@ main[data-editing] #appHeader{position:static}
 @media(max-width:650px){
   #appHeader{top:0}
   html:has(main[data-editing]),body:has(main[data-editing]){overscroll-behavior-x:none}
+  html:has(main[data-back-swipe]){overflow-x:clip}
+  main[data-back-swipe]{transform:translateX(var(--back-swipe-x,0px))}
   main[data-editing],main[data-editing] .paper,#editor{touch-action:pan-y pinch-zoom}
   #editor .check-row,#editor .rich-input{touch-action:pan-y pinch-zoom}
 }
@@ -726,35 +728,67 @@ element("back").onclick = () => { openNote(null); element("search").focus(); };
 let touchBack;
 let pointerBack;
 let blockSwipeClick = false;
+let backSwipeAnimation;
+const notesPage = document.querySelector("main");
 
 function canStartBackSwipe(event) {
-  return selected !== null && mobileLayout.matches &&
+  return !backSwipeAnimation && selected !== null && mobileLayout.matches &&
     event.target.closest("main[data-editing] :is(.paper,#appHeader)") &&
     !event.target.closest("button,select,label,.editor-toolbar");
 }
 
 function advanceBackSwipe(gesture,point,event) {
-  if (!gesture || selected === null) return false;
+  if (selected !== gesture.noteId || !mobileLayout.matches) return false;
   const dx = point.clientX-gesture.x;
   const dy = Math.abs(point.clientY-gesture.y);
-  if (dy > 14 && dy > Math.abs(dx)) return false;
-  const rightward = dx > 10 && dx > dy*1.4;
-  if (!rightward) return true;
+  if (!gesture.dragging) {
+    if (dy > 14 && dy > Math.abs(dx)) return false;
+    if (dx <= 10 || dx <= dy*1.4) return true;
+    gesture.dragging = true;
+    blockSwipeClick = true;
+    notesPage.setAttribute("data-back-swipe","");
+  }
   if (event.type.startsWith("touch") && event.cancelable) event.preventDefault();
-  if (dx < 42) return true;
-  touchBack = pointerBack = null;
-  blockSwipeClick = true;
-  event.stopPropagation();
-  document.activeElement?.blur();
-  openNote(null);
-  return false;
+  gesture.offset = Math.max(0,Math.min(window.innerWidth,dx));
+  notesPage.style.setProperty("--back-swipe-x",gesture.offset+"px");
+  return true;
+}
+
+async function finishBackSwipe(gesture,complete) {
+  if (!gesture?.dragging) return;
+  const goBack = complete && gesture.offset >= 42;
+  const target = goBack ? window.innerWidth : 0;
+  const duration = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 180;
+  backSwipeAnimation = notesPage.animate(
+    [{transform:"translateX("+gesture.offset+"px)"},{transform:"translateX("+target+"px)"}],
+    {duration,easing:"ease-out",fill:"forwards"}
+  );
+  try {
+    await backSwipeAnimation.finished;
+    if (goBack && selected === gesture.noteId && mobileLayout.matches) {
+      document.activeElement?.blur();
+      openNote(null);
+    }
+  } finally {
+    backSwipeAnimation.cancel();
+    backSwipeAnimation = null;
+    notesPage.removeAttribute("data-back-swipe");
+    notesPage.style.removeProperty("--back-swipe-x");
+  }
 }
 
 document.addEventListener("touchstart",event=>{
+  if (event.touches.length !== 1) {
+    finishBackSwipe(touchBack ?? pointerBack,false);
+    touchBack = pointerBack = null;
+    return;
+  }
+  blockSwipeClick = false;
   touchBack = null;
-  if (!canStartBackSwipe(event) || event.touches.length !== 1) return;
+  if (!canStartBackSwipe(event)) return;
   const touch = event.changedTouches[0];
-  touchBack = {id:touch.identifier,x:touch.clientX,y:touch.clientY};
+  pointerBack = null;
+  touchBack = {id:touch.identifier,x:touch.clientX,y:touch.clientY,noteId:selected};
 },{passive:true,capture:true});
 for (const type of ["touchmove","touchend"]) {
   document.addEventListener(type,event=>{
@@ -762,26 +796,37 @@ for (const type of ["touchmove","touchend"]) {
     const touch = Array.from(event.changedTouches).find(point=>point.identifier===touchBack.id);
     if (!touch) return;
     const keep = advanceBackSwipe(touchBack,touch,event);
-    if (!keep || type === "touchend") touchBack = null;
+    if (!keep || type === "touchend") {
+      finishBackSwipe(touchBack,keep);
+      touchBack = null;
+    }
   },{passive:false,capture:true});
 }
-document.addEventListener("touchcancel",()=>{touchBack = null;},true);
+document.addEventListener("touchcancel",()=>{
+  finishBackSwipe(touchBack,false);
+  touchBack = null;
+},true);
 
 document.addEventListener("pointerdown",event=>{
   blockSwipeClick = false;
   pointerBack = null;
-  if (!canStartBackSwipe(event) || event.pointerType !== "touch" || event.isPrimary === false) return;
-  pointerBack = {id:event.pointerId,x:event.clientX,y:event.clientY};
+  if (touchBack || !canStartBackSwipe(event) || event.pointerType !== "touch" || event.isPrimary === false) return;
+  pointerBack = {id:event.pointerId,x:event.clientX,y:event.clientY,noteId:selected};
 },true);
 for (const type of ["pointermove","pointerup"]) {
   document.addEventListener(type,event=>{
     if (pointerBack?.id !== event.pointerId) return;
     const keep = advanceBackSwipe(pointerBack,event,event);
-    if (!keep || type === "pointerup") pointerBack = null;
+    if (!keep || type === "pointerup") {
+      finishBackSwipe(pointerBack,keep);
+      pointerBack = null;
+    }
   },true);
 }
 document.addEventListener("pointercancel",event=>{
-  if (pointerBack?.id === event.pointerId) pointerBack = null;
+  if (pointerBack?.id !== event.pointerId) return;
+  finishBackSwipe(pointerBack,false);
+  pointerBack = null;
 },true);
 document.addEventListener("click",event=>{
   if (!blockSwipeClick || event.detail === 0) return;
