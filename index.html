@@ -59,18 +59,27 @@ small{font-size:.88rem}
 .check-field .rich-view,.check-field>.check-text{padding:8px;line-height:1.5}
 .check-field::after{display:none}
 .check-row.done .rich-view{text-decoration:line-through}
-.note-list-row{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,auto);align-items:start;gap:6px}
+.note-list-row{position:relative;overflow:hidden;touch-action:pan-y pinch-zoom;--swipe-reveal:144px}
+.note-list-row>.note{position:relative;transform:translateX(var(--swipe-x,0px));transition:transform .16s ease-out}
+.note-list-row.swiping>.note{transition:none}
+.list-row-actions{position:absolute;inset-inline-end:0;inset-block-start:0;display:flex;gap:4px;visibility:hidden}
+.list-row-actions.is-open{visibility:visible}
+.note-list-row:has(.list-row-actions.is-open){--swipe-x:calc(-1 * var(--swipe-reveal))}
 .note-copy{display:grid;place-items:center;width:44px;height:44px;padding:0}
 .note-copy svg{width:20px;height:20px}
 .note-delete{color:#a62424}
 .note-pin[aria-pressed=true]{background:#ffe7a5;border-color:#d7a331}
 .note-pin[aria-pressed=true] svg{fill:#ffda71}
 #editor{display:flex;flex-direction:column}
+html:has(#editor :is(input,textarea):focus){scroll-padding-top:var(--editor-toolbar-height,0px)}
+#editor .rich-input{scroll-margin-block:4px}
 .editor-sticky{position:sticky;top:0;z-index:2;background:#fffef9;padding-block:1px 4px;border-bottom:1px solid var(--line)}
 .editor-content{min-height:max(340px,calc(100svh - var(--editor-toolbar-height,0px)))}
 #googleSignOut{margin-inline-start:auto;flex:none}
 @media(max-width:650px){
-  .editor-sticky{top:var(--mobile-header-height,0px)}
+  #appHeader{top:var(--keyboard-viewport-top,0px)}
+  .editor-sticky{top:calc(var(--keyboard-viewport-top,0px) + var(--mobile-header-height,0px))}
+  html:has(#editor :is(input,textarea):focus){scroll-padding-top:calc(var(--mobile-header-height,0px) + var(--editor-toolbar-height,0px))}
   .editor-content{min-height:max(340px,calc(100svh - var(--mobile-header-height,0px) - var(--editor-toolbar-height,0px)))}
   #editor{touch-action:pan-y pinch-zoom}
   #editor .check-row,#editor .rich-input{touch-action:pan-y pinch-zoom}
@@ -96,11 +105,14 @@ small{font-size:.88rem}
   .check-row[data-check]>.handle,.check-row[data-check]>.check-hit,.check-row[data-check]>.check-field{
     position:relative;transform:translateX(var(--swipe-x,0px));transition:transform .16s ease-out
   }
-  .check-row[data-check]:has(.row-actions.is-open){--swipe-x:-76px}
+  .check-row[data-check]:has(.row-actions.is-open){--swipe-x:calc(-1 * var(--swipe-reveal))}
   .check-row[data-check].swiping>.handle,.check-row[data-check].swiping>.check-hit,.check-row[data-check].swiping>.check-field{transition:none}
 }
 .row-action{display:grid;place-items:center;width:34px;height:34px;padding:0}
 .row-action svg{width:19px;height:19px}
+.check-row[data-check]{--swipe-reveal:102px}
+.check-row[data-check] .row-action{width:48px;height:48px}
+.check-row[data-check] .row-action svg{width:26px;height:26px}
 .row-action[data-action=delete]{color:#a62424}
 .body-wrap,.body-line{position:relative}
 .body-wrap .body,.body-wrap .rich-view{padding-inline-end:38px;touch-action:pan-y}
@@ -153,8 +165,15 @@ new ResizeObserver(() => {
 }).observe(header);
 const editorToolbar = document.querySelector(".editor-sticky");
 new ResizeObserver(() => {
-  element("editor").style.setProperty("--editor-toolbar-height",editorToolbar.getBoundingClientRect().height+"px");
+  document.documentElement.style.setProperty("--editor-toolbar-height",editorToolbar.getBoundingClientRect().height+"px");
 }).observe(editorToolbar);
+if (window.visualViewport) {
+  const updateViewportTop = () => {
+    document.documentElement.style.setProperty("--keyboard-viewport-top",Math.max(0,window.visualViewport.offsetTop)+"px");
+  };
+  window.visualViewport.addEventListener("resize",updateViewportTop);
+  window.visualViewport.addEventListener("scroll",updateViewportTop);
+}
 const fontSizes = ["","0.85em","1.25em","1.55em"];
 let selected = null;
 let listScroll = 0;
@@ -397,20 +416,26 @@ function setupSwipe(surface,findActions) {
   let swipe;
   let suppressClick = false;
   surface.addEventListener("click",event=>{
-    if (!suppressClick || event.target.closest("button")) return;
+    if (!suppressClick || event.detail === 0 || event.target.closest(".row-actions,.list-row-actions")) return;
     event.preventDefault();
     event.stopPropagation();
     suppressClick = false;
   },true);
-  const followsSwipe = surface.matches(".check-row[data-check]");
+  const listRow = surface.matches(".note-list-row");
+  const followsSwipe = listRow || surface.matches(".check-row[data-check]");
   surface.onpointerdown = event => {
     suppressClick = false;
-    if (event.pointerType !== "touch" || event.target.closest("button,.check-hit")) return;
+    if (listRow ? !event.target.closest(".note") || event.button !== 0 :
+      event.pointerType !== "touch" || event.target.closest("button,.check-hit")) return;
     const actions = findActions(event);
-    const openActions = element("editor").querySelector(".row-actions.is-open");
+    const openActions = listRow ? element("list").querySelector(".list-row-actions.is-open") :
+      element("editor").querySelector(".row-actions.is-open");
     const startedOpen = followsSwipe && !!actions && actions === openActions;
     if (!startedOpen) openActions?.classList.remove("is-open");
-    swipe = actions && {id:event.pointerId,x:event.clientX,y:event.clientY,actions,startedOpen};
+    const width = parseFloat(getComputedStyle(surface).getPropertyValue("--swipe-reveal"));
+    swipe = actions && {id:event.pointerId,x:event.clientX,y:event.clientY,actions,startedOpen,width};
+    if (listRow && event.pointerType === "mouse" && event.target.hasPointerCapture?.(event.pointerId) === false &&
+        event.isTrusted) event.target.setPointerCapture(event.pointerId);
   };
   const clearOffset = () => {
     surface.classList.remove("swiping");
@@ -425,7 +450,7 @@ function setupSwipe(surface,findActions) {
       return;
     }
     surface.classList.add("swiping");
-    surface.style.setProperty("--swipe-x",Math.max(-76,Math.min(0,dx-(swipe.startedOpen ? 76 : 0)))+"px");
+    surface.style.setProperty("--swipe-x",Math.max(-swipe.width,Math.min(0,dx-(swipe.startedOpen ? swipe.width : 0)))+"px");
   };
   surface.onpointerup = event => {
     if (swipe?.id !== event.pointerId) return;
@@ -584,10 +609,24 @@ function renderList() {
       pin.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v3l-1 1v5l3 3H6l3-3V8L8 7zm4 12v5"/></svg>';
       pin.onclick = () => {
         togglePin(note.id);
-        Array.from(list.querySelectorAll(".note-pin")).find(button => button.dataset.noteId === note.id)?.focus({preventScroll:true});
+        const nextPin = Array.from(list.querySelectorAll(".note-pin")).find(button => button.dataset.noteId === note.id);
+        nextPin?.closest(".list-row-actions").classList.add("is-open");
+        nextPin?.focus({preventScroll:true});
       };
       pin.dataset.noteId = note.id;
-      row.append(button,pin,copy,remove);
+      const actions = document.createElement("div");
+      actions.className = "list-row-actions";
+      actions.dataset.direction = "left";
+      actions.append(pin,copy,remove);
+      row.append(button,actions);
+      setupSwipe(row,()=>actions);
+      row.onkeydown = event => {
+        if (!["ArrowLeft","ArrowRight","Escape"].includes(event.key)) return;
+        event.preventDefault();
+        actions.classList.toggle("is-open",event.key === "ArrowLeft");
+        if (event.key === "ArrowLeft") pin.focus();
+        else button.focus();
+      };
       list.append(row);
     }
   }
@@ -645,30 +684,36 @@ element("back").onclick = () => { openNote(null); element("search").focus(); };
 let backSwipe;
 let blockSwipeClick = false;
 const editor = element("editor");
-editor.addEventListener("pointerdown",event=>{
-  blockSwipeClick = false;
-  if (!mobileLayout.matches || event.pointerType !== "touch" || event.isPrimary === false ||
-      event.target.closest("button,select,label,#title")) {
-    backSwipe = null;
-    return;
-  }
-  backSwipe = {id:event.pointerId,x:event.clientX,y:event.clientY};
-},true);
-editor.addEventListener("pointercancel",()=>{backSwipe = null;},true);
-editor.addEventListener("pointerup",event=>{
+editor.addEventListener("touchstart",event=>{
+  backSwipe = null;
+  if (!mobileLayout.matches || event.touches.length !== 1 ||
+      event.target.closest("button,select,label")) return;
+  const touch = event.changedTouches[0];
+  backSwipe = {id:touch.identifier,x:touch.clientX,y:touch.clientY};
+},{passive:true,capture:true});
+editor.addEventListener("touchmove",event=>{
+  if (!backSwipe || event.touches.length !== 1) return;
+  const touch = event.touches[0];
+  const dx = touch.clientX-backSwipe.x;
+  const dy = Math.abs(touch.clientY-backSwipe.y);
+  if (dy > 12 && dy > Math.abs(dx)) backSwipe = null;
+  else if (dx > 12 && dx > dy*1.35 && event.cancelable) event.preventDefault();
+},{passive:false,capture:true});
+editor.addEventListener("touchcancel",()=>{backSwipe = null;},true);
+editor.addEventListener("touchend",event=>{
   const gesture = backSwipe;
   backSwipe = null;
-  if (!gesture || event.pointerId !== gesture.id) return;
-  const dx = event.clientX-gesture.x;
-  const dy = Math.abs(event.clientY-gesture.y);
-  // Keep short row gestures available for checklist controls.
-  const distance = gesture.x <= 28 ? 55 : 95;
-  if (dx < distance || dx < dy*1.6) return;
-  event.stopPropagation();
+  if (!gesture) return;
+  const touch = Array.from(event.changedTouches).find(point=>point.identifier===gesture.id);
+  if (!touch) return;
+  const dx = touch.clientX-gesture.x;
+  const dy = Math.abs(touch.clientY-gesture.y);
+  if (dx < 44 || dx < dy*1.35) return;
+  if (event.cancelable) event.preventDefault();
   blockSwipeClick = true;
   document.activeElement?.blur();
   openNote(null);
-},true);
+},{passive:false,capture:true});
 document.addEventListener("pointerdown",()=>{blockSwipeClick = false;},true);
 document.addEventListener("click",event=>{
   if (!blockSwipeClick || event.detail === 0) return;
