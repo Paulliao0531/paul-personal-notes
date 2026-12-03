@@ -59,12 +59,22 @@ small{font-size:.88rem}
 .check-field .rich-view,.check-field>.check-text{padding:8px;line-height:1.5}
 .check-field::after{display:none}
 .check-row.done .rich-view{text-decoration:line-through}
-.note-list-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:start;gap:6px}
+.note-list-row{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,auto);align-items:start;gap:6px}
 .note-copy{display:grid;place-items:center;width:44px;height:44px;padding:0}
 .note-copy svg{width:20px;height:20px}
 .note-delete{color:#a62424}
-.editor-sticky{position:sticky;top:0;z-index:1;background:#fffef9;padding-block:1px 4px;border-bottom:1px solid var(--line)}
-@media(max-width:650px){.editor-sticky{top:var(--mobile-header-height,0px)}}
+.note-pin[aria-pressed=true]{background:#ffe7a5;border-color:#d7a331}
+.note-pin[aria-pressed=true] svg{fill:#ffda71}
+#editor{display:flex;flex-direction:column}
+.editor-sticky{position:sticky;top:0;z-index:2;background:#fffef9;padding-block:1px 4px;border-bottom:1px solid var(--line)}
+.editor-content{min-height:max(340px,calc(100svh - var(--editor-toolbar-height,0px)))}
+#googleSignOut{margin-inline-start:auto;flex:none}
+@media(max-width:650px){
+  .editor-sticky{top:var(--mobile-header-height,0px)}
+  .editor-content{min-height:max(340px,calc(100svh - var(--mobile-header-height,0px) - var(--editor-toolbar-height,0px)))}
+  #editor{touch-action:pan-y pinch-zoom}
+  #editor .check-row,#editor .rich-input{touch-action:pan-y pinch-zoom}
+}
 .size-tool{position:relative;cursor:pointer}
 #fontSize{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font:inherit}
 .size-tool:focus-within{outline:2px solid #896005;outline-offset:2px}
@@ -113,9 +123,8 @@ small{font-size:.88rem}
 </style>
 </head>
 <body><main>
-<header id="appHeader"><button class="mobile-back" id="mobileBack" type="button">‹ 備忘錄</button><h1>隨手備忘錄</h1><button class="primary" id="add" type="button">＋ 新增備忘錄</button></header>
+<header id="appHeader"><button class="mobile-back" id="mobileBack" type="button">‹ 備忘錄</button><h1>隨手備忘錄</h1><button class="primary" id="add" type="button">＋ 新增備忘錄</button><button id="googleSignOut" type="button" hidden>登出</button></header>
 <button id="googleSignIn" type="button" disabled>使用 Google 登入</button>
-<button id="googleSignOut" type="button" hidden>登出</button>
 <p id="syncState" class="muted" role="status"></p>
 <div class="layout" id="layout">
 <aside aria-label="備忘錄清單"><p id="listCopyStatus" class="copy-feedback" role="status"></p><input id="search" class="search" type="search" placeholder="搜尋文字或 #標籤" aria-label="搜尋備忘錄"><div class="list-controls"><label class="list-sort">排序<select id="noteSort"><option value="updated">修改日期（最新優先）</option><option value="title">名稱（由小到大）</option></select></label><div id="tagFilters" class="tag-filters" role="group" aria-label="標籤篩選" hidden></div></div><div id="list"></div></aside>
@@ -123,7 +132,7 @@ small{font-size:.88rem}
 <div id="editor" hidden>
 <div class="editor-sticky"><div class="tools"><button class="back" id="back" type="button">‹ 清單</button><button id="pin" type="button">置頂</button><button id="remove" type="button">刪除</button><small id="updated"></small></div>
 <input id="title" class="title" aria-label="標題" placeholder="標題">
-<div class="check-options" id="formatTools"><button data-style="bold"><strong>粗體</strong></button><button data-style="red">紅色</button><button data-style="blue">藍色</button><button data-style="black">黑色</button><span class="editor-tool size-tool" title="字體大小"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 18 5-12 5 12m-8-4h6m3 4 4-9 4 9m-6.7-3h5.4"/></svg><select id="fontSize" aria-label="字體大小"><option value="" selected disabled>字體大小</option><option value="1">小</option><option value="0">標準</option><option value="2">大</option><option value="3">特大</option></select></span><button class="editor-tool" id="copyNote" type="button" title="整篇複製" aria-label="整篇複製"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 5a1 1 0 0 0-1-1H6a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1"/></svg></button></div><div class="check-options"><button class="editor-tool" id="writingMode" type="button" title="備忘錄／清單模式" aria-label="備忘錄／清單模式" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg></button><button class="editor-tool" id="outdent" type="button" title="減少縮排" aria-label="減少縮排" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h12M9 12h12M9 19h12M6 9l-3 3 3 3"/></svg></button><button class="editor-tool" id="indent" type="button" title="增加縮排" aria-label="增加縮排" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h12M9 12h12M9 19h12M3 9l3 3-3 3"/></svg></button><label><input type="checkbox" id="sortChecked">已完成移到底部</label></div></div><div id="rows" hidden></div><textarea id="body" class="body" aria-label="備忘錄內容" placeholder="寫下你的備忘錄…"></textarea></div>
+<div class="check-options" id="formatTools"><button data-style="bold"><strong>粗體</strong></button><button data-style="red">紅色</button><button data-style="blue">藍色</button><button data-style="black">黑色</button><span class="editor-tool size-tool" title="字體大小"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 18 5-12 5 12m-8-4h6m3 4 4-9 4 9m-6.7-3h5.4"/></svg><select id="fontSize" aria-label="字體大小"><option value="" selected disabled>字體大小</option><option value="1">小</option><option value="0">標準</option><option value="2">大</option><option value="3">特大</option></select></span><button class="editor-tool" id="copyNote" type="button" title="整篇複製" aria-label="整篇複製"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 5a1 1 0 0 0-1-1H6a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1"/></svg></button></div><div class="check-options"><button class="editor-tool" id="writingMode" type="button" title="備忘錄／清單模式" aria-label="備忘錄／清單模式" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg></button><button class="editor-tool" id="outdent" type="button" title="減少縮排" aria-label="減少縮排" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h12M9 12h12M9 19h12M6 9l-3 3 3 3"/></svg></button><button class="editor-tool" id="indent" type="button" title="增加縮排" aria-label="增加縮排" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h12M9 12h12M9 19h12M3 9l3 3-3 3"/></svg></button><label><input type="checkbox" id="sortChecked">已完成移到底部</label></div></div><div class="editor-content"><div id="rows" hidden></div><textarea id="body" class="body" aria-label="備忘錄內容" placeholder="寫下你的備忘錄…"></textarea></div></div>
 <p class="muted" id="empty">選取一則備忘錄，或新增一則。</p>
 </section></div>
 <p id="status" role="status"></p>
@@ -142,6 +151,10 @@ const header = element("appHeader");
 new ResizeObserver(() => {
   document.documentElement.style.setProperty("--mobile-header-height",header.getBoundingClientRect().height+"px");
 }).observe(header);
+const editorToolbar = document.querySelector(".editor-sticky");
+new ResizeObserver(() => {
+  element("editor").style.setProperty("--editor-toolbar-height",editorToolbar.getBoundingClientRect().height+"px");
+}).observe(editorToolbar);
 const fontSizes = ["","0.85em","1.25em","1.55em"];
 let selected = null;
 let listScroll = 0;
@@ -279,6 +292,8 @@ function setupFormatting() {
   body.before(wrapper);
   wrapper.append(body);
   attachPreview(body,wrapper);
+  body.addEventListener("focus",()=>setWritingMode(false));
+  body.addEventListener("click",()=>setWritingMode(false));
   setupSwipe(body,event=>{
     const lines = wrapper.querySelectorAll(".body-line");
     return [...lines].find(line=>{
@@ -560,7 +575,19 @@ function renderList() {
           (visible[Math.min(index,visible.length-1)] ?? element("search")).focus({preventScroll:true});
         }
       };
-      row.append(button,copy,remove);
+      const pin = document.createElement("button");
+      pin.type = "button";
+      pin.className = "note-copy note-pin";
+      pin.title = note.pinned ? "取消釘選" : "釘選備忘錄";
+      pin.setAttribute("aria-label",pin.title+"「"+noteName(note)+"」");
+      pin.setAttribute("aria-pressed",String(note.pinned));
+      pin.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v3l-1 1v5l3 3H6l3-3V8L8 7zm4 12v5"/></svg>';
+      pin.onclick = () => {
+        togglePin(note.id);
+        Array.from(list.querySelectorAll(".note-pin")).find(button => button.dataset.noteId === note.id)?.focus({preventScroll:true});
+      };
+      pin.dataset.noteId = note.id;
+      row.append(button,pin,copy,remove);
       list.append(row);
     }
   }
@@ -588,7 +615,7 @@ function openNote(id) {
   if (note) {
     element("title").value = note.title;
     element("body").value = note.body; renderRows(note);
-    element("pin").textContent = note.pinned ? "取消置頂" : "置頂";
+    element("pin").textContent = note.pinned ? "取消釘選" : "釘選";
     element("updated").textContent = date.format(note.updated);
   }
   renderList();
@@ -614,14 +641,58 @@ element("add").onclick = () => {
 };
 element("mobileBack").onclick = () => openNote(null);
 element("back").onclick = () => { openNote(null); element("search").focus(); };
+
+let backSwipe;
+let blockSwipeClick = false;
+const editor = element("editor");
+editor.addEventListener("pointerdown",event=>{
+  blockSwipeClick = false;
+  if (!mobileLayout.matches || event.pointerType !== "touch" || event.isPrimary === false ||
+      event.target.closest("button,select,label,#title")) {
+    backSwipe = null;
+    return;
+  }
+  backSwipe = {id:event.pointerId,x:event.clientX,y:event.clientY};
+},true);
+editor.addEventListener("pointercancel",()=>{backSwipe = null;},true);
+editor.addEventListener("pointerup",event=>{
+  const gesture = backSwipe;
+  backSwipe = null;
+  if (!gesture || event.pointerId !== gesture.id) return;
+  const dx = event.clientX-gesture.x;
+  const dy = Math.abs(event.clientY-gesture.y);
+  // Keep short row gestures available for checklist controls.
+  const distance = gesture.x <= 28 ? 55 : 95;
+  if (dx < distance || dx < dy*1.6) return;
+  event.stopPropagation();
+  blockSwipeClick = true;
+  document.activeElement?.blur();
+  openNote(null);
+},true);
+document.addEventListener("pointerdown",()=>{blockSwipeClick = false;},true);
+document.addEventListener("click",event=>{
+  if (!blockSwipeClick || event.detail === 0) return;
+  blockSwipeClick = false;
+  event.preventDefault();
+  event.stopPropagation();
+},true);
 element("search").oninput = renderList;
 element("noteSort").onchange = renderList;
 element("title").oninput = () => update({title:element("title").value});
 setupFormatting();
-element("pin").onclick = () => {
-  update({pinned:!notes.find(note => note.id === selected).pinned});
-  element("pin").textContent = notes.find(note => note.id === selected).pinned ? "取消置頂" : "置頂";
-};
+function togglePin(id) {
+  const note = notes.find(item => item.id === id);
+  if (!note) return;
+  const pinned = !note.pinned;
+  const updated = Math.max(Date.now(),note.updated+1);
+  if (!save(notes.map(item => item.id === id ? {...item,pinned,updated} : item))) return;
+  if (id === selected) {
+    element("pin").textContent = pinned ? "取消釘選" : "釘選";
+    element("updated").textContent = date.format(updated);
+  }
+  renderList();
+}
+element("pin").onclick = () => togglePin(selected);
 function deleteNote(id) {
   const note = notes.find(item => item.id === id);
   if (!note || !confirm("確定刪除「"+noteName(note)+"」？")) return false;
@@ -817,7 +888,13 @@ function renderRows(note) {
     field.value = row.text;
     field.placeholder = row.check ? "清單項目" : "備忘錄文字";
     field.setAttribute("aria-label",field.placeholder+" "+(index+1));
-    wrapper.addEventListener("focusin", () => { activeRow = index; });
+    const activateRow = event => {
+      if (event.target.closest(".row-actions")) return;
+      activeRow = index;
+      setWritingMode(Boolean(row.check));
+    };
+    wrapper.addEventListener("focusin",activateRow);
+    wrapper.addEventListener("click",activateRow);
     field.oninput = () => {
       const rows = getRows(currentNote());
       rows[index].format = editCodes(rows[index].text,rowCodes(rows[index]),field.value,field.selectionStart);
@@ -911,9 +988,9 @@ function setWritingMode(checklist) {
 
 element("writingMode").onclick = () => {
   const checklist = !isChecklistMode();
-  setWritingMode(checklist);
   if (!checklist) {
     (element("rows").querySelectorAll(".check-text")[activeRow] ?? element("body")).focus({preventScroll:true});
+    setWritingMode(false);
     return;
   }
   const note = currentNote();
@@ -922,6 +999,7 @@ element("writingMode").onclick = () => {
   const index = note.checks ? activeRow : body.value.slice(0,body.selectionStart).split("\n").length-1;
   if (rows[index].check) {
     element("rows").querySelectorAll(".check-text")[index]?.focus({preventScroll:true});
+    setWritingMode(true);
     return;
   }
   rows[index].check = {done:false,depth:0};
