@@ -618,7 +618,18 @@ function renderList() {
       const preview = document.createElement("span");
       preview.textContent = note.body.replace(/\s+/g," ").trim() || date.format(note.updated);
       button.append(title,preview);
+      button.onmousedown = event => {
+        if (!mobileLayout.matches && event.button === 0 &&
+            document.activeElement?.matches("#title,textarea")) {
+          // Keep focus until click so focusout sync cannot replace the pressed button.
+          event.preventDefault();
+        }
+      };
       button.onclick = () => {
+        if (!notes.some(item => item.id === note.id)) return;
+        if (!mobileLayout.matches && document.activeElement?.matches("#title,textarea")) {
+          document.activeElement.blur();
+        }
         openNote(note.id);
         if (!mobileLayout.matches) element("title").focus();
       };
@@ -1264,9 +1275,11 @@ async function sync() {
       showSync("網站有更新，離開編輯欄位後載入");
       return;
     }
-    notes = [...records.values()];
+    const nextNotes = [...records.values()];
+    const listChanged = JSON.stringify(notes) !== JSON.stringify(nextNotes);
+    notes = nextNotes;
     if (changed) openNote(after ? selected : null);
-    else renderList();
+    else if (listChanged) renderList();
     showSync(pending.size ? "正在儲存…" : "已儲存至網站");
   } catch (error) {
     if (requestSession !== session) return;
