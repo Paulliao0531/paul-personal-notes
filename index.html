@@ -901,16 +901,23 @@ function sortRows(rows,depth=0) {
   return result;
 }
 
-function applyRows(rows,index=activeRow,caret,auto=currentNote().sortChecked,sort=false) {
+function applyRows(rows,index=activeRow,caret,auto=currentNote().sortChecked,sort=false,animateSort=false) {
   // Keep each child attached to the preceding parent after structural edits.
   for (let i=0; i<rows.length; i++) {
     if (!rows[i].check) continue;
     const max = rows[i-1]?.check ? rowDepth(rows[i-1])+1 : 0;
     if (rowDepth(rows[i]) > max) rows[i].check = {...rows[i].check,depth:max};
   }
+  let previousTops;
   if (sort && auto) {
     const anchor = rows[index];
-    rows = sortRows(rows);
+    const sortedRows = sortRows(rows);
+    if (animateSort && !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+        sortedRows.some((row,position) => row !== rows[position])) {
+      previousTops = new Map(Array.from(element("rows").children, (wrapper,position) =>
+        [rows[position],wrapper.getBoundingClientRect().top]));
+    }
+    rows = sortedRows;
     index = rows.indexOf(anchor);
   }
   const checks = rows.some(row => row.check) ? rows.map(row => row.check) : undefined;
@@ -919,6 +926,14 @@ function applyRows(rows,index=activeRow,caret,auto=currentNote().sortChecked,sor
   element("body").value = content.body;
   activeRow = Math.max(0,Math.min(index,rows.length-1));
   renderRows(currentNote());
+  if (previousTops) {
+    Array.from(element("rows").children).forEach((wrapper,position) => {
+      const distance = previousTops.get(rows[position]) - wrapper.getBoundingClientRect().top;
+      if (!distance) return;
+      wrapper.animate([{transform:"translateY("+distance+"px)"},{transform:"none"}],
+        {duration:320,easing:"ease-in-out"});
+    });
+  }
   if (caret === undefined) return;
   const field = checks ? element("rows").querySelectorAll(".check-text")[activeRow] : element("body");
   const offset = checks ? 0 : rows.slice(0,activeRow).reduce((sum,row) => sum+row.text.length+1,0);
@@ -1034,8 +1049,8 @@ function renderRows(note) {
       circle.onchange = () => {
         const rows = getRows(currentNote());
         rows[index].check.done = circle.checked;
-        applyRows(rows,index,undefined,currentNote().sortChecked,true);
-        panel.querySelectorAll(".check-row")[activeRow]?.querySelector(".circle")?.focus();
+        applyRows(rows,index,undefined,currentNote().sortChecked,true,circle.checked);
+        panel.querySelectorAll(".check-row")[activeRow]?.querySelector(".circle")?.focus({preventScroll:true});
       };
       const hit = document.createElement("label");
       hit.className = "check-hit";
