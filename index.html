@@ -383,31 +383,55 @@ function setupFormatting() {
     if (event.target.matches("textarea,#title")) lastField=event.target;
   });
   toolbar.onpointerdown=event=>{if(event.target.closest("button")) event.preventDefault();};
-  const bullet=element("bulletPoint");
-  bullet.onclick=()=>{
+  element("bulletPoint").onclick=()=>editLinePrefixes("bullet");
+  for (const [id,delta] of [["indent",1],["outdent",-1]]) {
+    element(id).onclick=()=>{
+      if (isChecklistMode()) {
+        shiftBranch(activeRow,delta);
+        element("rows").querySelectorAll(".check-text")[activeRow]?.focus({preventScroll:true});
+      } else {
+        editLinePrefixes(id);
+      }
+    };
+  }
+  function editLinePrefixes(action){
     const note=currentNote();
     if (!note || isChecklistMode()) return;
     const field=note.checks ? element("rows").querySelectorAll(".check-text")[activeRow] : body;
     if (!field) return;
     const rows=getRows(note);
     const idx=note.checks ? activeRow : -1;
-    if(idx>=0 && rows[idx].check) return;
+    if(idx>=0 && rows[idx]?.check) return;
     const value=field.value, start=field.selectionStart, end=field.selectionEnd;
-    const first=value.lastIndexOf("\n",start-1)+1;
+    const first=start===0?0:value.lastIndexOf("\n",start-1)+1;
     const last=value.indexOf("\n",Math.max(start,end-1));
     const stop=last<0?value.length:last;
     const codes=idx<0?bodyCodes(rows):rowCodes(rows[idx]);
     const lines=value.slice(first,stop).split("\n");
-    const remove=lines.every(line=>line.startsWith("• "));
-    let offset=first, replacement=[], newCodes=[];
+    const removeBullet=action==="bullet" && lines.every(line=>/^[ \t]*• /.test(line));
+    let offset=first, nextStart=start, nextEnd=end;
+    const replacement=[], newCodes=[];
     for(const line of lines){
       if(replacement.length)newCodes.push(0);
-      replacement.push(remove?line.slice(2):"• "+line);
-      newCodes.push(...(remove?codes.slice(offset+2,offset+line.length):[0,0,...codes.slice(offset,offset+line.length)]));
+      const leading=line.match(/^[ \t]*/)[0];
+      const prefixOffset=action==="bullet"?leading.length:0;
+      let removed=0, added="";
+      if(action==="indent") added="    ";
+      if(action==="outdent") removed=leading.startsWith("\t")?1:Math.min(4,leading.split("\t",1)[0].length);
+      if(removeBullet) removed=2;
+      if(action==="bullet" && !removeBullet && !line.slice(prefixOffset).startsWith("• ")) added="• ";
+      replacement.push(line.slice(0,prefixOffset)+added+line.slice(prefixOffset+removed));
+      const editAt=offset+prefixOffset;
+      for(let i=offset;i<editAt;i++)newCodes.push(codes[i]);
+      for(let i=0;i<added.length;i++)newCodes.push(0);
+      for(let i=editAt+removed;i<offset+line.length;i++)newCodes.push(codes[i]);
+      if(start>=editAt)nextStart+=added.length-Math.min(removed,start-editAt);
+      if(end>=editAt)nextEnd+=added.length-Math.min(removed,end-editAt);
       offset+=line.length+1;
     }
     const inserted=replacement.join("\n");
     const next=value.slice(0,first)+inserted+value.slice(stop);
+    if(next===value){field.focus({preventScroll:true});return;}
     const nextCodes=[...codes.slice(0,first),...newCodes,...codes.slice(stop)];
     if(idx<0){
       const nextRows=next.split("\n").map(text=>({text}));
@@ -418,22 +442,22 @@ function setupFormatting() {
       if(update(rowContent(rows,note.checks))){field.value=next;paint(field,next,nextCodes);body.value=currentNote().body;}
     }
     field.focus({preventScroll:true});
-    const caret=Math.max(first,Math.min(next.length,start+(remove?-2:2)));
-    field.setSelectionRange(caret,start===end?caret:first+inserted.length);
-  };
+    field.setSelectionRange(nextStart,nextEnd);
+  }
   function bulletEnter(event){
     const field=event.target;
     if(isChecklistMode() || event.isComposing || event.keyCode===229 || !field.matches("textarea"))return;
     if(event.type==="keydown"?event.key!=="Enter":!["insertLineBreak","insertParagraph"].includes(event.inputType))return;
     if(!event.cancelable)return;
     const start=field.selectionStart,end=field.selectionEnd;
-    const first=field.value.lastIndexOf("\n",start-1)+1;
+    const first=start===0?0:field.value.lastIndexOf("\n",start-1)+1;
     const lineEnd=field.value.indexOf("\n",start);
     const line=field.value.slice(first,lineEnd<0?undefined:lineEnd);
-    if(!line.startsWith("• ") || start<first+2)return;
+    const prefix=line.match(/^[ \t]*• /)?.[0];
+    if(!prefix || start<first+prefix.length)return;
     event.preventDefault();
-    if(line==="• " && start===end)field.setRangeText("",first,start,"end");
-    else field.setRangeText("\n• ",start,end,"end");
+    if(line===prefix && start===end)field.setRangeText("",first,start,"end");
+    else field.setRangeText("\n"+prefix,start,end,"end");
     field.dispatchEvent(new Event("input",{bubbles:true}));
   }
   element("editor").addEventListener("keydown",bulletEnter,true);
@@ -1096,8 +1120,8 @@ function renderRows(note) {
   paintBody(note);
 
   element("sortChecked").checked = note.sortChecked;
-  element("indent").disabled = !note.checks;
-  element("outdent").disabled = !note.checks;
+  element("indent").disabled = false;
+  element("outdent").disabled = false;
   if (!note.checks) return;
 
   getRows(note).forEach((row,index) => {
@@ -1295,12 +1319,6 @@ element("writingMode").onclick = () => {
   rows[index].check = {done:false,depth:0};
   applyRows(rows,index,rows[index].text.length);
 };
-for (const [id,delta] of [["indent",1],["outdent",-1]]) {
-  element(id).onclick = () => {
-    shiftBranch(activeRow,delta);
-    element("rows").querySelectorAll(".check-text")[activeRow]?.focus({preventScroll:true});
-  };
-}
 element("sortChecked").onchange = event => applyRows(getRows(currentNote()),activeRow,undefined,event.target.checked,true);
 
 const pending = new Map();
