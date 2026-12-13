@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
+<script>if (/iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) document.documentElement.classList.add('ipad-layout');</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#faf6eb">
@@ -10,7 +11,9 @@
 *{box-sizing:border-box}body{margin:0}button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;background:#fffdf5;border:1px solid var(--line);border-radius:10px;padding:8px 12px}button:hover{background:#fff0c1}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #896005;outline-offset:2px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 0;border-bottom:1px solid var(--line)}h1{font-size:1.45rem;margin:0}h2{font-size:1rem;margin:20px 0 10px}main{max-width:1100px;padding:0 24px;margin:auto}.primary{background:var(--gold);border-color:#e6b84a;font-weight:700}.layout{display:grid;grid-template-columns:minmax(235px,310px) minmax(0,1fr);gap:22px;padding:24px 0}.search{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fffdf7}.note{display:block;width:100%;text-align:left;margin:0 0 8px;overflow:hidden}.note strong,.note span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.note span,small,.muted{color:#655a46}.note[aria-current=true]{background:#ffe7a5;border-color:#d7a331}.paper{min-height:500px;background:#fffef9;border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 8px 22px #53431a0d}.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tools{margin-bottom:16px}.tools small{margin-inline-start:auto}.title,.body{width:100%;border:0;background:transparent;padding:8px 0}.title{font-size:1.7rem;font-weight:700;border-bottom:1px solid var(--line)}.body{min-height:340px;resize:vertical}.empty{padding:22px 0}.back{display:none}[hidden]{display:none!important}
 @media(max-width:650px){main{padding:0 14px}header{padding:14px 0}.layout{display:block;padding:14px 0}.paper{padding:14px;min-height:65vh}.layout:not([data-editing]) .paper{display:none}.layout[data-editing] aside{display:none}.back{display:inline-block}.tools small{margin:0}.body{min-height:45vh}}
-@media(max-width:650px){.check-row{--indent-size:16px}} .check-row{display:flex;align-items:center;gap:5px;margin:3px 0;padding-inline-start:calc(var(--depth,0) * var(--indent-size,24px));touch-action:pan-y;border-block-start:2px solid transparent}.check-row.drop-before{border-block-start-color:#a8770d}.check-row.drop-after{box-shadow:0 2px #a8770d}.check-row.dragging{opacity:.55}.check-text{flex:1;min-width:0;border:0;background:transparent;padding:7px 2px;touch-action:pan-y}.check-text:focus{outline-offset:-2px}.check-row.done .check-text{text-decoration:line-through;color:#655a46}.handle{touch-action:none;cursor:grab;padding:5px;border:0;background:transparent}.circle{appearance:none;flex:none;width:22px;height:22px;margin:0;border:2px solid #a8770d;border-radius:50%;display:grid;place-items:center;cursor:pointer}.circle:checked{background:#ffda71}.circle:checked::before{content:"✓";font-weight:700;font-size:14px}.circle:focus-visible{outline:2px solid #896005;outline-offset:2px}.check-options{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:9px 0}.check-options label{display:flex;align-items:center;gap:5px}.check-options input{accent-color:#a8770d}
+html.ipad-layout main{padding:0 14px}html.ipad-layout header{padding:14px 0}html.ipad-layout .layout{display:block;padding:14px 0}html.ipad-layout .paper{padding:14px;min-height:65vh}html.ipad-layout .layout:not([data-editing]) .paper{display:none}html.ipad-layout .layout[data-editing] aside{display:none}html.ipad-layout .back{display:inline-block}html.ipad-layout .tools small{margin:0}html.ipad-layout .body{min-height:45vh}
+@media(max-width:650px){.check-row{--indent-size:16px}}
+html.ipad-layout .check-row{--indent-size:16px} .check-row{display:flex;align-items:center;gap:5px;margin:3px 0;padding-inline-start:calc(var(--depth,0) * var(--indent-size,24px));touch-action:pan-y;border-block-start:2px solid transparent}.check-row.drop-before{border-block-start-color:#a8770d}.check-row.drop-after{box-shadow:0 2px #a8770d}.check-row.dragging{opacity:.55}.check-text{flex:1;min-width:0;border:0;background:transparent;padding:7px 2px;touch-action:pan-y}.check-text:focus{outline-offset:-2px}.check-row.done .check-text{text-decoration:line-through;color:#655a46}.handle{touch-action:none;cursor:grab;padding:5px;border:0;background:transparent}.circle{appearance:none;flex:none;width:22px;height:22px;margin:0;border:2px solid #a8770d;border-radius:50%;display:grid;place-items:center;cursor:pointer}.circle:checked{background:#ffda71}.circle:checked::before{content:"✓";font-weight:700;font-size:14px}.circle:focus-visible{outline:2px solid #896005;outline-offset:2px}.check-options{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:9px 0}.check-options label{display:flex;align-items:center;gap:5px}.check-options input{accent-color:#a8770d}
 .mobile-back{display:none}
 .check-field{flex:1;min-width:0;display:grid}
 .check-field::after,.check-field>.check-text{grid-area:1/1;padding:8px 2px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
@@ -34,6 +37,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
   .handle{min-width:36px;min-height:44px}.check-field>.check-text,.check-field::after{padding-block:11px}
   .check-hit{min-width:44px;min-height:44px}
 }
+html.ipad-layout main{padding-inline:max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right));padding-bottom:env(safe-area-inset-bottom)}html.ipad-layout header{position:sticky;top:0;z-index:2;background:#faf6eb;padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:8px}html.ipad-layout header h1{font-size:1.15rem}html.ipad-layout header button,html.ipad-layout .tools button,html.ipad-layout .check-options button{min-height:44px}html.ipad-layout main[data-editing] header{justify-content:flex-start}html.ipad-layout main[data-editing] .mobile-back{display:inline-block}html.ipad-layout main[data-editing] #add,html.ipad-layout .tools .back{display:none}html.ipad-layout .layout{padding:12px 0}html.ipad-layout .paper{min-height:calc(100svh - 80px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border-radius:14px;padding:12px}html.ipad-layout .tools{margin-bottom:8px}html.ipad-layout .tools small{margin-inline-start:auto}html.ipad-layout .title{font-size:1.45rem}html.ipad-layout .body{min-height:50svh}html.ipad-layout .check-options{gap:5px}html.ipad-layout .check-options button{padding-inline:8px}html.ipad-layout .check-options label{min-height:44px}html.ipad-layout .check-row{--indent-size:14px;gap:0;min-height:48px;align-items:flex-start}html.ipad-layout .handle{min-width:36px;min-height:44px}html.ipad-layout .check-field>.check-text,html.ipad-layout .check-field::after{padding-block:11px}html.ipad-layout .check-hit{min-width:44px;min-height:44px}
+
 .check-hit{display:grid;place-items:center;flex:none;padding-inline:4px;cursor:pointer}
 
 :root{font-size:18px}
@@ -72,13 +77,7 @@ small{font-size:.88rem}
 .note-delete{color:#a62424}
 .note-pin[aria-pressed=true]{background:#ffe7a5;border-color:#d7a331}
 .note-pin[aria-pressed=true] svg{fill:#ffda71}
-@media(min-width:651px){
-  #list{max-height:max(12rem,calc(100dvh - 15rem));overflow-y:auto;scrollbar-gutter:stable}
-  .note-list-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;margin-bottom:8px}
-  .note-list-row>.note{margin:0;transform:none}
-  .note-list-row>.list-row-actions{position:static;visibility:visible;pointer-events:auto;transform:none}
-  .list-row-actions>.note-copy{width:36px;height:36px}
-  .note-list-row :focus-visible{outline-offset:-2px}
+@media(min-width:651px){html:not(.ipad-layout) #list{max-height:max(12rem,calc(100dvh - 15rem));overflow-y:auto;scrollbar-gutter:stable}html:not(.ipad-layout) .note-list-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;margin-bottom:8px}html:not(.ipad-layout) .note-list-row>.note{margin:0;transform:none}html:not(.ipad-layout) .note-list-row>.list-row-actions{position:static;visibility:visible;pointer-events:auto;transform:none}html:not(.ipad-layout) .list-row-actions>.note-copy{width:36px;height:36px}html:not(.ipad-layout) .note-list-row :focus-visible{outline-offset:-2px}
 }
 #editor{display:flex;min-width:0;flex-direction:column}
 html:has(#editor :is(input,textarea):focus){scroll-padding-top:var(--editor-toolbar-height,0px)}
@@ -104,6 +103,8 @@ main[data-editing] #appHeader{position:static}
   main[data-editing],main[data-editing] .paper,#editor{touch-action:pan-y pinch-zoom}
   #editor .check-row,#editor .rich-input{touch-action:pan-y pinch-zoom}
 }
+html.ipad-layout #appHeader{top:0}html.ipad-layout:has(main[data-editing]),html.ipad-layout body:has(main[data-editing]){overscroll-behavior-x:none}html.ipad-layout:has(main[data-back-swipe]){overflow-x:clip}html.ipad-layout main[data-back-swipe]{transform:translateX(var(--back-swipe-x,0px))}html.ipad-layout main[data-editing],html.ipad-layout main[data-editing] .paper,html.ipad-layout #editor{touch-action:pan-y pinch-zoom}html.ipad-layout #editor .check-row,html.ipad-layout #editor .rich-input{touch-action:pan-y pinch-zoom}
+
 .size-tool{position:relative;cursor:pointer}
 #fontSize{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font:inherit}
 .size-tool:focus-within{outline:2px solid #896005;outline-offset:2px}
@@ -142,6 +143,7 @@ main[data-editing] #appHeader{position:static}
   .row-actions{display:flex}
 }
 @media(max-width:650px){header h1{font-size:1.23rem}.title{font-size:1.6rem}.check-field .rich-view,.check-field>.check-text{padding-block:11px}}
+html.ipad-layout header h1{font-size:1.23rem}html.ipad-layout .title{font-size:1.6rem}html.ipad-layout .check-field .rich-view,html.ipad-layout .check-field>.check-text{padding-block:11px}
 
 
 
@@ -155,6 +157,7 @@ main[data-editing] #appHeader{position:static}
 .tag-filters button{padding:5px 9px;max-width:100%;overflow-wrap:anywhere}
 .tag-filters button[aria-pressed=true]{background:#ffe7a5;border-color:#d7a331;font-weight:700}
 @media(max-width:650px){.list-sort select,.tag-filters button{min-height:44px}}
+html.ipad-layout .list-sort select,html.ipad-layout .tag-filters button{min-height:44px}
 </style>
 </head>
 <body><main>
@@ -167,7 +170,7 @@ main[data-editing] #appHeader{position:static}
 <div id="editor" hidden>
 <div class="tools"><button class="back" id="back" type="button">‹ 清單</button><small id="updated"></small></div>
 <input id="title" class="title" aria-label="標題" placeholder="標題">
-<div class="editor-toolbar" aria-label="編輯工具列"><button class="editor-tool undo-button" id="undoEditor" type="button" title="復原上一步" aria-label="復原上一步" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button><div class="check-options" id="formatTools"><button data-style="bold"><strong>粗體</strong></button><button data-style="red">紅色</button><button data-style="blue">藍色</button><button data-style="black">黑色</button><span class="editor-tool size-tool" title="字體大小"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 18 5-12 5 12m-8-4h6m3 4 4-9 4 9m-6.7-3h5.4"/></svg><select id="fontSize" aria-label="字體大小"><option value="" selected disabled>字體大小</option><option value="1">小</option><option value="0">標準</option><option value="2">大</option><option value="3">特大</option></select></span><button class="editor-tool" id="copyNote" type="button" title="整篇複製" aria-label="整篇複製"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 5a1 1 0 0 0-1-1H6a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1"/></svg></button><button class="editor-tool" id="writingMode" type="button" title="備忘錄／清單模式" aria-label="備忘錄／清單模式" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg></button><button class="editor-tool" id="outdent" type="button" title="減少縮排" aria-label="減少縮排" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h12M9 12h12M9 19h12M6 9l-3 3 3 3"/></svg></button><button class="editor-tool" id="indent" type="button" title="增加縮排" aria-label="增加縮排" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h12M9 12h12M9 19h12M3 9l3 3-3 3"/></svg></button><label><input type="checkbox" id="sortChecked">已完成移到底部</label></div><button class="editor-tool" id="toolbarMore" type="button" aria-label="更多編輯工具" aria-controls="formatTools" aria-expanded="false" hidden>⋯</button></div><div class="editor-content"><div id="rows" hidden></div><textarea id="body" class="body" aria-label="備忘錄內容" placeholder="寫下你的備忘錄…"></textarea></div></div>
+<div class="editor-toolbar" aria-label="編輯工具列"><button class="editor-tool undo-button" id="undoEditor" type="button" title="復原上一步" aria-label="復原上一步" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button><div class="check-options" id="formatTools"><button class="editor-tool" id="bulletPoint" type="button" title="項目符號" aria-label="項目符號"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="4" cy="6" r="1.5"/><circle cx="4" cy="12" r="1.5"/><circle cx="4" cy="18" r="1.5"/><path d="M8 5h13v2H8zM8 11h13v2H8zM8 17h13v2H8z"/></svg></button><button data-style="bold"><strong>粗體</strong></button><button data-style="red">紅色</button><button data-style="blue">藍色</button><button data-style="black">黑色</button><span class="editor-tool size-tool" title="字體大小"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 18 5-12 5 12m-8-4h6m3 4 4-9 4 9m-6.7-3h5.4"/></svg><select id="fontSize" aria-label="字體大小"><option value="" selected disabled>字體大小</option><option value="1">小</option><option value="0">標準</option><option value="2">大</option><option value="3">特大</option></select></span><button class="editor-tool" id="copyNote" type="button" title="整篇複製" aria-label="整篇複製"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 5a1 1 0 0 0-1-1H6a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1"/></svg></button><button class="editor-tool" id="writingMode" type="button" title="備忘錄／清單模式" aria-label="備忘錄／清單模式" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg></button><button class="editor-tool" id="outdent" type="button" title="減少縮排" aria-label="減少縮排" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h12M9 12h12M9 19h12M6 9l-3 3 3 3"/></svg></button><button class="editor-tool" id="indent" type="button" title="增加縮排" aria-label="增加縮排" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h12M9 12h12M9 19h12M3 9l3 3-3 3"/></svg></button><label><input type="checkbox" id="sortChecked">已完成移到底部</label></div><button class="editor-tool" id="toolbarMore" type="button" aria-label="更多編輯工具" aria-controls="formatTools" aria-expanded="false" hidden>⋯</button></div><div class="editor-content"><div id="rows" hidden></div><textarea id="body" class="body" aria-label="備忘錄內容" placeholder="寫下你的備忘錄…"></textarea></div></div>
 <p class="muted" id="empty">選取一則備忘錄，或新增一則。</p>
 </section></div>
 <p id="status" role="status"></p>
@@ -225,7 +228,7 @@ if (window.visualViewport) {
 const fontSizes = ["","0.85em","1.25em","1.55em"];
 let selected = null;
 let listScroll = 0;
-const mobileLayout = matchMedia("(max-width: 650px)");
+const mobileLayout = {get matches(){return document.documentElement.classList.contains("ipad-layout") || matchMedia("(max-width: 650px)").matches;}};
 let notes = [];
 
 function splitRows(body, rowLengths) {
@@ -380,6 +383,61 @@ function setupFormatting() {
     if (event.target.matches("textarea,#title")) lastField=event.target;
   });
   toolbar.onpointerdown=event=>{if(event.target.closest("button")) event.preventDefault();};
+  const bullet=element("bulletPoint");
+  bullet.onclick=()=>{
+    const note=currentNote();
+    if (!note || isChecklistMode()) return;
+    const field=note.checks ? element("rows").querySelectorAll(".check-text")[activeRow] : body;
+    if (!field) return;
+    const rows=getRows(note);
+    const idx=note.checks ? activeRow : -1;
+    if(idx>=0 && rows[idx].check) return;
+    const value=field.value, start=field.selectionStart, end=field.selectionEnd;
+    const first=value.lastIndexOf("\n",start-1)+1;
+    const last=value.indexOf("\n",Math.max(start,end-1));
+    const stop=last<0?value.length:last;
+    const codes=idx<0?bodyCodes(rows):rowCodes(rows[idx]);
+    const lines=value.slice(first,stop).split("\n");
+    const remove=lines.every(line=>line.startsWith("• "));
+    let offset=first, replacement=[], newCodes=[];
+    for(const line of lines){
+      if(replacement.length)newCodes.push(0);
+      replacement.push(remove?line.slice(2):"• "+line);
+      newCodes.push(...(remove?codes.slice(offset+2,offset+line.length):[0,0,...codes.slice(offset,offset+line.length)]));
+      offset+=line.length+1;
+    }
+    const inserted=replacement.join("\n");
+    const next=value.slice(0,first)+inserted+value.slice(stop);
+    const nextCodes=[...codes.slice(0,first),...newCodes,...codes.slice(stop)];
+    if(idx<0){
+      const nextRows=next.split("\n").map(text=>({text}));
+      unpackCodes(nextRows,nextCodes);
+      if(update({body:next,formats:formatsOf(nextRows)})){field.value=next;paintBody(currentNote());}
+    }else{
+      rows[idx].text=next;rows[idx].format=nextCodes;
+      if(update(rowContent(rows,note.checks))){field.value=next;paint(field,next,nextCodes);body.value=currentNote().body;}
+    }
+    field.focus({preventScroll:true});
+    const caret=Math.max(first,Math.min(next.length,start+(remove?-2:2)));
+    field.setSelectionRange(caret,start===end?caret:first+inserted.length);
+  };
+  function bulletEnter(event){
+    const field=event.target;
+    if(isChecklistMode() || event.isComposing || event.keyCode===229 || !field.matches("textarea"))return;
+    if(event.type==="keydown"?event.key!=="Enter":!["insertLineBreak","insertParagraph"].includes(event.inputType))return;
+    if(!event.cancelable)return;
+    const start=field.selectionStart,end=field.selectionEnd;
+    const first=field.value.lastIndexOf("\n",start-1)+1;
+    const lineEnd=field.value.indexOf("\n",start);
+    const line=field.value.slice(first,lineEnd<0?undefined:lineEnd);
+    if(!line.startsWith("• ") || start<first+2)return;
+    event.preventDefault();
+    if(line==="• " && start===end)field.setRangeText("",first,start,"end");
+    else field.setRangeText("\n• ",start,end,"end");
+    field.dispatchEvent(new Event("input",{bubbles:true}));
+  }
+  element("editor").addEventListener("keydown",bulletEnter,true);
+  element("editor").addEventListener("beforeinput",bulletEnter,true);
   const sizeSelect=element("fontSize");
   sizeSelect.onchange=()=>{
     const size=Number(sizeSelect.value);
@@ -1214,6 +1272,7 @@ function isChecklistMode() {
 
 function setWritingMode(checklist) {
   element("writingMode").setAttribute("aria-pressed",String(checklist));
+  element("bulletPoint").disabled=checklist;
   element("writingMode").title = checklist ? "切換至備忘錄模式" : "切換至清單模式";
 }
 
