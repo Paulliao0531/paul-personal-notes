@@ -53,6 +53,9 @@ small{font-size:.88rem}
 .rich-view,.rich-input{font:inherit;letter-spacing:inherit;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:8}
 .rich-view{pointer-events:none;color:#29241a}
 .rich-input{position:relative;color:transparent!important;caret-color:#29241a}
+.rich-wrap:not(.has-format)>.rich-input{color:#29241a!important}
+.rich-wrap:not(.has-format)>.rich-view{color:transparent}
+.rich-wrap:not(.has-format)>.rich-view .row-actions{color:#29241a}
 .rich-input::placeholder{color:#726959}
 .rich-input::selection{background:#80b1f066}
 .rich-view b{font-weight:inherit;text-shadow:.45px 0 currentColor,-.45px 0 currentColor}
@@ -137,8 +140,11 @@ html.ipad-layout #appHeader{top:0}html.ipad-layout:has(main[data-editing]),html.
 .check-row[data-check] .row-action svg{width:26px;height:26px}
 .row-action[data-action=delete]{color:#a62424}
 .body-wrap,.body-line{position:relative}
+.body-wrap{isolation:isolate}
+.body-line{min-height:1.5em}
+.body-wrap>.rich-input{z-index:1}
 .body-wrap .body,.body-wrap .rich-view{padding-inline-end:38px;touch-action:pan-y}
-.body-line .row-actions{position:absolute;top:0;right:-38px;pointer-events:auto;z-index:1}
+.body-line .row-actions{position:absolute;top:0;right:-38px;pointer-events:auto;z-index:2}
 @media (any-hover:hover) and (any-pointer:fine){.body-line .row-action{height:26px}}
 @media (any-hover:hover) and (any-pointer:fine){
   .row-actions{display:flex}
@@ -388,6 +394,7 @@ function paint(field,text,codes) {
   const view = field.parentElement.firstElementChild;
   view.replaceChildren();
   paintText(view,text,codes);
+  field.parentElement.classList.toggle("has-format",Boolean(codes?.some(Boolean)));
   field.parentElement.classList.toggle("is-sized",Boolean(codes?.some(code => code >> 3)));
 }
 function paintText(view,text,codes) {
@@ -422,6 +429,7 @@ function paintBody(note) {
   view.removeAttribute("aria-hidden");
   view.replaceChildren();
   const rows=getRows(note);
+  body.parentElement.classList.toggle("has-format",rows.some(row => row.format?.some(Boolean)));
   body.parentElement.classList.toggle("is-sized",rows.some(row => row.format?.some(code => code >> 3)));
   rows.forEach((row,index) => {
     const line = document.createElement("div");
