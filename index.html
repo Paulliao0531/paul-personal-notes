@@ -163,6 +163,14 @@ html.ipad-layout header h1{font-size:1.23rem}html.ipad-layout .title{font-size:1
 .tag-filters{display:flex;flex-wrap:wrap;gap:6px}
 .tag-filters button{padding:5px 9px;max-width:100%;overflow-wrap:anywhere}
 .tag-filters button[aria-pressed=true]{background:#ffe7a5;border-color:#d7a331;font-weight:700}
+.note-find{position:sticky;top:calc(var(--keyboard-viewport-top,0px) + var(--editor-toolbar-height,0px) + 4px);z-index:2;padding:8px;margin-bottom:8px;border:1px solid var(--line);border-radius:12px;background:#fffdf7}
+.note-find-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+.note-find-actions output{margin-inline-start:auto}
+.note-find-actions button{min-height:44px}
+#editor[data-finding] .rich-wrap>.rich-view{color:#29241a}
+#editor[data-finding] .rich-wrap:not(.is-sized:focus-within)>.rich-input{color:transparent!important}
+::highlight(note-find-results){background-color:#fff178}
+::highlight(note-find-current){background-color:#ffc928}
 @media(max-width:650px){.list-sort select,.tag-filters button{min-height:44px}}
 html.ipad-layout .list-sort select,html.ipad-layout .tag-filters button{min-height:44px}
 .pane-divider{display:none}
@@ -189,13 +197,23 @@ html.ipad-layout .list-sort select,html.ipad-layout .tag-filters button{min-heig
 <button id="googleSignIn" type="button" disabled>使用 Google 登入</button>
 <p id="syncState" class="muted" role="status"></p>
 <div class="layout" id="layout">
-<aside aria-label="備忘錄清單"><p id="listCopyStatus" class="copy-feedback" role="status"></p><input id="search" class="search" type="search" placeholder="搜尋文字或 #標籤" aria-label="搜尋備忘錄"><div class="list-controls"><div class="list-tools"><label class="list-sort">排序<select id="noteSort"><option value="updated">修改日期（最新優先）</option><option value="title">名稱（由小到大）</option></select></label><button class="editor-tool undo-button" id="undoList" type="button" title="復原上一步" aria-label="復原上一步" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button></div><div id="tagFilters" class="tag-filters" role="group" aria-label="標籤篩選" hidden></div></div><div id="list"></div></aside>
+<aside aria-label="備忘錄清單"><p id="listCopyStatus" class="copy-feedback" role="status"></p><input id="search" class="search" type="search" placeholder="搜尋標題、內容或 #標籤" aria-label="搜尋備忘錄"><div class="list-controls"><div class="list-tools"><label class="list-sort">排序<select id="noteSort"><option value="updated">修改日期（最新優先）</option><option value="title">名稱（由小到大）</option></select></label><button class="editor-tool undo-button" id="undoList" type="button" title="復原上一步" aria-label="復原上一步" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button></div><div id="tagFilters" class="tag-filters" role="group" aria-label="標籤篩選" hidden></div></div><div id="list"></div></aside>
 <div id="paneDivider" class="pane-divider" role="separator" aria-label="調整備忘錄列表與編輯區寬度" aria-orientation="vertical" aria-controls="noteListPane" tabindex="0" title="拖曳調整左右寬度，也可使用左右方向鍵"></div>
 <section class="paper" aria-label="編輯備忘錄">
 <div id="editor" hidden>
 <div class="tools"><button class="back" id="back" type="button">‹ 清單</button><small id="updated"></small></div>
 <input id="title" class="title" aria-label="標題" placeholder="標題">
-<div class="editor-toolbar" aria-label="編輯工具列"><button class="editor-tool undo-button" id="undoEditor" type="button" title="復原上一步" aria-label="復原上一步" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button><div class="check-options" id="formatTools"><button class="editor-tool" id="bulletPoint" type="button" title="項目符號" aria-label="項目符號"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="4" cy="6" r="1.5"/><circle cx="4" cy="12" r="1.5"/><circle cx="4" cy="18" r="1.5"/><path d="M8 5h13v2H8zM8 11h13v2H8zM8 17h13v2H8z"/></svg></button><button class="editor-tool" id="numberedList" type="button" title="數字編號" aria-label="數字編號"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l2-1v5m-2 0h4m-4 4c0-2 4-2 4 0 0 1.5-4 3-4 5h4m3-12h11m-11 6h11m-11 6h11"/></svg></button><button data-style="bold"><strong>粗體</strong></button><button data-style="red">紅色</button><button data-style="blue">藍色</button><button data-style="black">黑色</button><span class="editor-tool size-tool" title="字體大小"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 18 5-12 5 12m-8-4h6m3 4 4-9 4 9m-6.7-3h5.4"/></svg><select id="fontSize" aria-label="字體大小"><option value="" selected disabled>字體大小</option><option value="1">小</option><option value="0">標準</option><option value="2">大</option><option value="3">特大</option></select></span><button class="editor-tool" id="copyNote" type="button" title="整篇複製" aria-label="整篇複製"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 5a1 1 0 0 0-1-1H6a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1"/></svg></button><button class="editor-tool" id="writingMode" type="button" title="備忘錄／清單模式" aria-label="備忘錄／清單模式" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg></button><button class="editor-tool" id="outdent" type="button" title="減少縮排" aria-label="減少縮排" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h12M9 12h12M9 19h12M6 9l-3 3 3 3"/></svg></button><button class="editor-tool" id="indent" type="button" title="增加縮排" aria-label="增加縮排" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h12M9 12h12M9 19h12M3 9l3 3-3 3"/></svg></button><label><input type="checkbox" id="sortChecked">已完成移到底部</label></div><button class="editor-tool" id="toolbarMore" type="button" aria-label="更多編輯工具" aria-controls="formatTools" aria-expanded="false" hidden>⋯</button></div><div class="editor-content"><div id="rows" hidden></div><textarea id="body" class="body" aria-label="備忘錄內容" placeholder="寫下你的備忘錄…"></textarea></div></div>
+<div class="editor-toolbar" aria-label="編輯工具列"><button class="editor-tool undo-button" id="undoEditor" type="button" title="復原上一步" aria-label="復原上一步" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button><button class="editor-tool" id="openFind" type="button" aria-label="搜尋內容" title="搜尋內容" aria-controls="noteFind" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg></button><div class="check-options" id="formatTools"><button class="editor-tool" id="bulletPoint" type="button" title="項目符號" aria-label="項目符號"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="4" cy="6" r="1.5"/><circle cx="4" cy="12" r="1.5"/><circle cx="4" cy="18" r="1.5"/><path d="M8 5h13v2H8zM8 11h13v2H8zM8 17h13v2H8z"/></svg></button><button class="editor-tool" id="numberedList" type="button" title="數字編號" aria-label="數字編號"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l2-1v5m-2 0h4m-4 4c0-2 4-2 4 0 0 1.5-4 3-4 5h4m3-12h11m-11 6h11m-11 6h11"/></svg></button><button data-style="bold"><strong>粗體</strong></button><button data-style="red">紅色</button><button data-style="blue">藍色</button><button data-style="black">黑色</button><span class="editor-tool size-tool" title="字體大小"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 18 5-12 5 12m-8-4h6m3 4 4-9 4 9m-6.7-3h5.4"/></svg><select id="fontSize" aria-label="字體大小"><option value="" selected disabled>字體大小</option><option value="1">小</option><option value="0">標準</option><option value="2">大</option><option value="3">特大</option></select></span><button class="editor-tool" id="copyNote" type="button" title="整篇複製" aria-label="整篇複製"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 5a1 1 0 0 0-1-1H6a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1"/></svg></button><button class="editor-tool" id="writingMode" type="button" title="備忘錄／清單模式" aria-label="備忘錄／清單模式" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg></button><button class="editor-tool" id="outdent" type="button" title="減少縮排" aria-label="減少縮排" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h12M9 12h12M9 19h12M6 9l-3 3 3 3"/></svg></button><button class="editor-tool" id="indent" type="button" title="增加縮排" aria-label="增加縮排" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h12M9 12h12M9 19h12M3 9l3 3-3 3"/></svg></button><label><input type="checkbox" id="sortChecked">已完成移到底部</label></div><button class="editor-tool" id="toolbarMore" type="button" aria-label="更多編輯工具" aria-controls="formatTools" aria-expanded="false" hidden>⋯</button></div>
+<div class="note-find" id="noteFind" role="search" aria-label="搜尋備忘錄內容" hidden>
+  <input id="findQuery" class="search" type="search" placeholder="搜尋此備忘錄" aria-label="搜尋此備忘錄">
+  <div class="note-find-actions">
+    <button id="findPrevious" type="button">向上</button>
+    <button id="findNext" type="button">向下</button>
+    <button id="closeFind" type="button">關閉</button>
+    <output id="findCount" aria-live="polite"></output>
+  </div>
+</div>
+<div class="editor-content"><div id="rows" hidden></div><textarea id="body" class="body" aria-label="備忘錄內容" placeholder="寫下你的備忘錄…"></textarea></div></div>
 <p class="muted" id="empty">選取一則備忘錄，或新增一則。</p>
 </section></div>
 <p id="status" role="status"></p>
@@ -215,7 +233,8 @@ const toolbarTrack = element("formatTools");
 const toolbarMore = element("toolbarMore");
 
 function updateToolbar() {
-  const available = editorToolbar.clientWidth - 8;
+  const available = editorToolbar.clientWidth - 16 -
+    element("undoEditor").offsetWidth - element("openFind").offsetWidth;
   if (available <= 0) return;
   const needsMore = toolbarTrack.scrollWidth > available;
   toolbarMore.hidden = !needsMore;
@@ -758,12 +777,117 @@ function save(next,remember=true) {
 const labelOrder = new Intl.Collator("zh-TW", {numeric:true,sensitivity:"base"});
 const noteName = note => note.title.trim() || "未命名備忘錄";
 const normalizeTag = value => value.normalize("NFKC").toLocaleLowerCase();
+const noteText = note => note.title + "\n" + note.body;
 const readTags = note => new Map(Array.from(
-  (note.title + "\n" + note.body).matchAll(/[#＃]([\p{L}\p{M}\p{N}_-]+)/gu),
+  noteText(note).matchAll(/[#＃]([\p{L}\p{M}\p{N}_-]+)/gu),
   match => [normalizeTag(match[1]), match[1]]
 ));
 let selectedTag = "";
 let shownTags = "";
+const findPanel = element("noteFind");
+const findQuery = element("findQuery");
+const findPrevious = element("findPrevious");
+const findNext = element("findNext");
+let findMatches = [];
+let findIndex = 0;
+let findRefresh = 0;
+
+function closeNoteFind() {
+  findPanel.hidden = true;
+  findQuery.value = "";
+  findMatches = [];
+  element("editor").removeAttribute("data-finding");
+  element("openFind").setAttribute("aria-expanded","false");
+  CSS.highlights?.delete("note-find-results");
+  CSS.highlights?.delete("note-find-current");
+}
+
+function showFindMatch(scroll) {
+  const match = findMatches[findIndex];
+  if (CSS.highlights) {
+    const current = match ? new Highlight(match) : new Highlight();
+    current.priority = 1;
+    CSS.highlights.set("note-find-current",current);
+  }
+  findPrevious.disabled = findNext.disabled = findMatches.length < 2;
+  element("findCount").textContent = match ? `${findIndex+1} / ${findMatches.length}` :
+    findQuery.value.trim() ? "找不到符合文字" : "";
+  if (match && scroll) {
+    const viewport = window.visualViewport;
+    const top = Math.max(viewport?.offsetTop ?? 0,findPanel.getBoundingClientRect().bottom);
+    const bottom = (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight);
+    const bounds = match.getClientRects()[0];
+    if (bounds && (bounds.top < top || bounds.bottom > bottom)) {
+      window.scrollBy(0,bounds.top - (top + bottom)/2);
+    }
+  }
+}
+
+function refreshFind(reset = false) {
+  if (findPanel.hidden) return;
+  const query = findQuery.value.trim();
+  findMatches = [];
+  if (query) {
+    const literal = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"giu");
+    const editor = element("editor");
+    const lines = editor.querySelectorAll(currentNote()?.checks ?
+      "#rows .rich-view" : ".body-line > span");
+    for (const line of lines) {
+      const nodes = Array.from(line.children,span => span.firstChild);
+      let part = 0;
+      let offset = 0;
+      function locate(position,isStart = false) {
+        while (part < nodes.length-1 &&
+          (offset + nodes[part].length < position ||
+            (isStart && offset + nodes[part].length === position))) {
+          offset += nodes[part++].length;
+        }
+        return [nodes[part],position-offset];
+      }
+      for (const match of nodes.map(node => node.data).join("").matchAll(literal)) {
+        const range = document.createRange();
+        range.setStart(...locate(match.index,true));
+        range.setEnd(...locate(match.index+match[0].length));
+        findMatches.push(range);
+      }
+    }
+  }
+  element("editor").toggleAttribute("data-finding",findMatches.length > 0);
+  if (CSS.highlights) CSS.highlights.set("note-find-results",new Highlight(...findMatches));
+  findIndex = reset ? 0 : Math.min(findIndex,Math.max(0,findMatches.length-1));
+  showFindMatch(reset);
+}
+
+function moveFindMatch(direction) {
+  if (!findMatches.length) return;
+  findIndex = (findIndex + direction + findMatches.length) % findMatches.length;
+  showFindMatch(true);
+}
+
+element("openFind").onclick = () => {
+  findPanel.hidden = false;
+  element("openFind").setAttribute("aria-expanded","true");
+  findQuery.focus();
+  refreshFind(true);
+};
+element("closeFind").onclick = () => {
+  closeNoteFind();
+  element("openFind").focus({preventScroll:true});
+};
+findQuery.oninput = () => refreshFind(true);
+findPrevious.onclick = () => moveFindMatch(-1);
+findNext.onclick = () => moveFindMatch(1);
+findQuery.onkeydown = event => {
+  if (event.isComposing) return;
+  if (event.key === "Enter") {
+    event.preventDefault();
+    moveFindMatch(event.shiftKey ? -1 : 1);
+  }
+  if (event.key === "Escape") {
+    event.preventDefault();
+    element("closeFind").click();
+  }
+};
 
 function renderTags(tags) {
   const filters = element("tagFilters");
@@ -818,19 +942,23 @@ function duplicateNote(note) {
 }
 
 function renderList() {
+  if (!findPanel.hidden && !findRefresh) {
+    findRefresh = requestAnimationFrame(() => {
+      findRefresh = 0;
+      refreshFind();
+    });
+  }
   element("undoList").disabled = undoIndex() < 0;
   element("undoEditor").disabled = selected === null || undoIndex(selected) < 0;
   const list = element("list");
   list.replaceChildren();
-  const query = element("search").value.trim().toLocaleLowerCase();
-  const tagQuery = query.match(/^[#＃]([\p{L}\p{M}\p{N}_-]+)$/u);
+  const query = normalizeTag(element("search").value.trim());
   const taggedNotes = notes.map(note => ({note,tags:readTags(note)}));
   renderTags(new Map(taggedNotes.flatMap(({tags}) => Array.from(tags))));
   const byTitle = element("noteSort").value === "title";
   const visible = taggedNotes.filter(({note,tags}) =>
     (!selectedTag || tags.has(selectedTag)) &&
-    (tagQuery ? tags.has(normalizeTag(tagQuery[1])) :
-      (note.title + "\n" + note.body).toLocaleLowerCase().includes(query)))
+    normalizeTag(noteText(note)).includes(query))
     .map(({note}) => note)
     .sort((a,b) => (byTitle ? labelOrder.compare(noteName(a),noteName(b)) : 0) || b.updated - a.updated);
   for (const [pinned,label] of [[true,"已置頂"],[false,"備忘錄"]]) {
@@ -928,7 +1056,10 @@ function renderList() {
 function openNote(id) {
   activeRow = 0;
   const wasEditing = selected !== null;
-  if (id !== selected) setWritingMode(false);
+  if (id !== selected) {
+    closeNoteFind();
+    setWritingMode(false);
+  }
   if (mobileLayout.matches && !wasEditing && id !== null) listScroll = window.scrollY;
   selected = id;
   const note = notes.find(item => item.id === id);
@@ -976,7 +1107,7 @@ const notesPage = document.querySelector("main");
 function canStartBackSwipe(event) {
   return !backSwipeAnimation && selected !== null && mobileLayout.matches &&
     event.target.closest("main[data-editing] :is(.paper,#appHeader)") &&
-    !event.target.closest("button,select,label,.editor-toolbar");
+    !event.target.closest("button,select,label,.editor-toolbar,.note-find");
 }
 
 function advanceBackSwipe(gesture,point,event) {
