@@ -163,10 +163,13 @@ html.ipad-layout header h1{font-size:1.23rem}html.ipad-layout .title{font-size:1
 .tag-filters{display:flex;flex-wrap:wrap;gap:6px}
 .tag-filters button{padding:5px 9px;max-width:100%;overflow-wrap:anywhere}
 .tag-filters button[aria-pressed=true]{background:#ffe7a5;border-color:#d7a331;font-weight:700}
-.note-find{position:sticky;top:calc(var(--keyboard-viewport-top,0px) + var(--editor-toolbar-height,0px) + 4px);z-index:2;padding:8px;margin-bottom:8px;border:1px solid var(--line);border-radius:12px;background:#fffdf7}
-.note-find-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
-.note-find-actions output{margin-inline-start:auto}
-.note-find-actions button{min-height:44px}
+.note-find{position:sticky;top:calc(var(--keyboard-viewport-top,0px) + var(--editor-toolbar-height,0px) + 4px);z-index:2;display:flex;align-items:center;gap:4px;padding:4px;margin-bottom:8px;border:1px solid var(--line);border-radius:12px;background:#fffdf7}
+.note-find .search{flex:1;min-width:0;min-height:44px;padding-inline:8px}
+.note-find output{flex:none;font-size:.8rem;white-space:nowrap}
+.note-find output:empty{display:none}
+.note-find button{flex:none;min-width:44px;min-height:44px;padding:0 4px;white-space:nowrap}
+.note-find .find-chevron{display:inline-block;width:14px;height:8px;vertical-align:middle;background:currentColor;clip-path:polygon(0 0,20% 0,50% 65%,80% 0,100% 0,50% 100%)}
+#findPrevious .find-chevron{transform:rotate(180deg)}
 #editor[data-finding] .rich-wrap>.rich-view{color:#29241a}
 #editor[data-finding] .rich-wrap:not(.is-sized:focus-within)>.rich-input{color:transparent!important}
 ::highlight(note-find-results){background-color:#fff178}
@@ -206,12 +209,10 @@ html.ipad-layout .list-sort select,html.ipad-layout .tag-filters button{min-heig
 <div class="editor-toolbar" aria-label="編輯工具列"><button class="editor-tool undo-button" id="undoEditor" type="button" title="復原上一步" aria-label="復原上一步" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button><button class="editor-tool" id="openFind" type="button" aria-label="搜尋內容" title="搜尋內容" aria-controls="noteFind" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg></button><div class="check-options" id="formatTools"><button class="editor-tool" id="bulletPoint" type="button" title="項目符號" aria-label="項目符號"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="4" cy="6" r="1.5"/><circle cx="4" cy="12" r="1.5"/><circle cx="4" cy="18" r="1.5"/><path d="M8 5h13v2H8zM8 11h13v2H8zM8 17h13v2H8z"/></svg></button><button class="editor-tool" id="numberedList" type="button" title="數字編號" aria-label="數字編號"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l2-1v5m-2 0h4m-4 4c0-2 4-2 4 0 0 1.5-4 3-4 5h4m3-12h11m-11 6h11m-11 6h11"/></svg></button><button data-style="bold"><strong>粗體</strong></button><button data-style="red">紅色</button><button data-style="blue">藍色</button><button data-style="black">黑色</button><span class="editor-tool size-tool" title="字體大小"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 18 5-12 5 12m-8-4h6m3 4 4-9 4 9m-6.7-3h5.4"/></svg><select id="fontSize" aria-label="字體大小"><option value="" selected disabled>字體大小</option><option value="1">小</option><option value="0">標準</option><option value="2">大</option><option value="3">特大</option></select></span><button class="editor-tool" id="copyNote" type="button" title="整篇複製" aria-label="整篇複製"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 5a1 1 0 0 0-1-1H6a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1"/></svg></button><button class="editor-tool" id="writingMode" type="button" title="備忘錄／清單模式" aria-label="備忘錄／清單模式" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg></button><button class="editor-tool" id="outdent" type="button" title="減少縮排" aria-label="減少縮排" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h12M9 12h12M9 19h12M6 9l-3 3 3 3"/></svg></button><button class="editor-tool" id="indent" type="button" title="增加縮排" aria-label="增加縮排" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h12M9 12h12M9 19h12M3 9l3 3-3 3"/></svg></button><label><input type="checkbox" id="sortChecked">已完成移到底部</label></div><button class="editor-tool" id="toolbarMore" type="button" aria-label="更多編輯工具" aria-controls="formatTools" aria-expanded="false" hidden>⋯</button></div>
 <div class="note-find" id="noteFind" role="search" aria-label="搜尋備忘錄內容" hidden>
   <input id="findQuery" class="search" type="search" placeholder="搜尋此備忘錄" aria-label="搜尋此備忘錄">
-  <div class="note-find-actions">
-    <button id="findPrevious" type="button">向上</button>
-    <button id="findNext" type="button">向下</button>
-    <button id="closeFind" type="button">關閉</button>
-    <output id="findCount" aria-live="polite"></output>
-  </div>
+  <output id="findCount" aria-live="polite"></output>
+  <button id="findPrevious" type="button" aria-label="上一筆搜尋結果" title="上一筆搜尋結果"><span class="find-chevron" aria-hidden="true"></span></button>
+  <button id="findNext" type="button" aria-label="下一筆搜尋結果" title="下一筆搜尋結果"><span class="find-chevron" aria-hidden="true"></span></button>
+  <button id="closeFind" type="button">關閉</button>
 </div>
 <div class="editor-content"><div id="rows" hidden></div><textarea id="body" class="body" aria-label="備忘錄內容" placeholder="寫下你的備忘錄…"></textarea></div></div>
 <p class="muted" id="empty">選取一則備忘錄，或新增一則。</p>
@@ -811,7 +812,7 @@ function showFindMatch(scroll) {
   }
   findPrevious.disabled = findNext.disabled = findMatches.length < 2;
   element("findCount").textContent = match ? `${findIndex+1} / ${findMatches.length}` :
-    findQuery.value.trim() ? "找不到符合文字" : "";
+    findQuery.value.trim() ? "0 / 0" : "";
   if (match && scroll) {
     const viewport = window.visualViewport;
     const top = Math.max(viewport?.offsetTop ?? 0,findPanel.getBoundingClientRect().bottom);
